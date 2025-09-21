@@ -488,13 +488,13 @@ This document breaks down the PRD into small, atomic tasks that can be implement
 ## 🔊 Phase 11: Audio (Optional)
 
 ### TASK-036: Add sound effects
-- [ ] **Task Completed**
+- [x] **Task Completed**
 **Description:** Implement basic sound effects for firing and destruction.
 **Acceptance Criteria:**
-- [ ] Laser firing sound effect
-- [ ] Asteroid destruction sound effect
-- [ ] Sounds are appropriate for classroom environment
-- [ ] All sounds can be muted/unmuted
+- [x] Laser firing sound effect
+- [x] Asteroid destruction sound effect
+- [x] Sounds are appropriate for classroom environment
+- [x] All sounds can be muted/unmuted
 
 **Estimated Time:** 2 hours
 

@@ -617,6 +617,11 @@ class TypingAsteroids {
         this.highScoreKey = 'asterwords-high-scores'; // localStorage key
         this.isNewHighScore = false; // Track if current game achieved high score
 
+        // Audio system
+        this.audioContext = null;
+        this.audioEnabled = true;
+        this.volume = 0.3; // Default volume (30%)
+
         this.init();
     }
 
@@ -643,6 +648,7 @@ class TypingAsteroids {
         this.setupCanvas();
         this.setupEventListeners();
         this.loadHighScores();
+        this.initAudio();
 
         console.log('Typing Asteroids initialized successfully');
     }
@@ -898,6 +904,13 @@ class TypingAsteroids {
                     console.log(`Rotation speed: ${newSpeed} rad/s`);
                 }
                 break;
+            case 'KeyM':
+                // Toggle audio mute (only when Ctrl is held to avoid typing conflicts)
+                if (event.ctrlKey) {
+                    event.preventDefault();
+                    this.toggleAudio();
+                }
+                break;
             case 'KeyA':
                 // Toggle asteroid spawning
                 this.toggleAsteroidSpawning();
@@ -1117,6 +1130,100 @@ class TypingAsteroids {
     isHighScore(score) {
         return this.highScores.length < this.maxHighScores ||
                score > this.highScores[this.highScores.length - 1].score;
+    }
+
+    /**
+     * Initialize audio system
+     */
+    initAudio() {
+        try {
+            this.audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            console.log('Audio system initialized');
+        } catch (error) {
+            console.warn('Audio not supported:', error);
+            this.audioEnabled = false;
+        }
+    }
+
+    /**
+     * Play laser firing sound effect
+     */
+    playLaserSound() {
+        if (!this.audioEnabled || !this.audioContext) return;
+
+        try {
+            const oscillator = this.audioContext.createOscillator();
+            const gainNode = this.audioContext.createGain();
+
+            oscillator.connect(gainNode);
+            gainNode.connect(this.audioContext.destination);
+
+            // Laser sound: quick frequency sweep
+            oscillator.frequency.setValueAtTime(800, this.audioContext.currentTime);
+            oscillator.frequency.exponentialRampToValueAtTime(200, this.audioContext.currentTime + 0.1);
+
+            // Volume envelope
+            gainNode.gain.setValueAtTime(0, this.audioContext.currentTime);
+            gainNode.gain.linearRampToValueAtTime(this.volume * 0.3, this.audioContext.currentTime + 0.01);
+            gainNode.gain.exponentialRampToValueAtTime(0.001, this.audioContext.currentTime + 0.1);
+
+            oscillator.type = 'square';
+            oscillator.start(this.audioContext.currentTime);
+            oscillator.stop(this.audioContext.currentTime + 0.1);
+        } catch (error) {
+            console.warn('Error playing laser sound:', error);
+        }
+    }
+
+    /**
+     * Play asteroid destruction sound effect
+     */
+    playExplosionSound() {
+        if (!this.audioEnabled || !this.audioContext) return;
+
+        try {
+            // Create multiple oscillators for richer explosion sound
+            for (let i = 0; i < 3; i++) {
+                const oscillator = this.audioContext.createOscillator();
+                const gainNode = this.audioContext.createGain();
+
+                oscillator.connect(gainNode);
+                gainNode.connect(this.audioContext.destination);
+
+                // Different frequency ranges for each oscillator
+                const baseFreq = 100 + (i * 50);
+                oscillator.frequency.setValueAtTime(baseFreq, this.audioContext.currentTime);
+                oscillator.frequency.exponentialRampToValueAtTime(20, this.audioContext.currentTime + 0.3);
+
+                // Volume envelope
+                gainNode.gain.setValueAtTime(0, this.audioContext.currentTime);
+                gainNode.gain.linearRampToValueAtTime(this.volume * 0.2, this.audioContext.currentTime + 0.01);
+                gainNode.gain.exponentialRampToValueAtTime(0.001, this.audioContext.currentTime + 0.3);
+
+                oscillator.type = 'sawtooth';
+                oscillator.start(this.audioContext.currentTime + (i * 0.02));
+                oscillator.stop(this.audioContext.currentTime + 0.3);
+            }
+        } catch (error) {
+            console.warn('Error playing explosion sound:', error);
+        }
+    }
+
+    /**
+     * Toggle audio on/off
+     */
+    toggleAudio() {
+        this.audioEnabled = !this.audioEnabled;
+        console.log(`Audio: ${this.audioEnabled ? 'ON' : 'OFF'}`);
+        return this.audioEnabled;
+    }
+
+    /**
+     * Set audio volume (0.0 to 1.0)
+     */
+    setVolume(volume) {
+        this.volume = Math.max(0, Math.min(1, volume));
+        console.log(`Volume set to: ${Math.round(this.volume * 100)}%`);
     }
 
     /**
@@ -1556,6 +1663,9 @@ class TypingAsteroids {
         // Create explosion particles
         this.createExplosionEffect(asteroid.x, asteroid.y);
 
+        // Play explosion sound effect
+        this.playExplosionSound();
+
         // Calculate and award points
         const pointsAwarded = this.calculatePoints(asteroid);
         this.score += pointsAwarded;
@@ -1754,6 +1864,9 @@ class TypingAsteroids {
 
         this.projectiles.push(projectile);
         console.log(`💥 Fired projectile toward "${targetAsteroid.text}" - ${this.projectiles.length} projectiles active`);
+
+        // Play laser sound effect
+        this.playLaserSound();
     }
 
     /**
