@@ -272,52 +272,52 @@ This document breaks down the PRD into small, atomic tasks that can be implement
 ## 🎮 Phase 7: Game Logic Core
 
 ### TASK-020: Implement scoring system
-- [ ] **Task Completed**
+- [x] **Task Completed**
 **Description:** Add point calculation and tracking for destroyed asteroids.
 **Acceptance Criteria:**
-- [ ] Points awarded based on asteroid difficulty/length
-- [ ] Score persists throughout game session
-- [ ] Score calculation is clear and fair
-- [ ] Bonus points for accuracy/speed (optional enhancement)
+- [x] Points awarded based on asteroid difficulty/length
+- [x] Score persists throughout game session
+- [x] Score calculation is clear and fair
+- [x] Bonus points for accuracy/speed (optional enhancement)
 
 **Estimated Time:** 1 hour
 
 ---
 
 ### TASK-021: Add lives system
-- [ ] **Task Completed**
+- [x] **Task Completed**
 **Description:** Implement player lives that decrease when asteroids reach center.
 **Acceptance Criteria:**
-- [ ] Player starts with 3 lives
-- [ ] Lives decrease when asteroids reach center
-- [ ] Game ends when lives reach 0
-- [ ] Lives are clearly displayed to player
+- [x] Player starts with 3 lives
+- [x] Lives decrease when asteroids reach center
+- [x] Game ends when lives reach 0
+- [x] Lives are clearly displayed to player
 
 **Estimated Time:** 2 hours
 
 ---
 
 ### TASK-022: Create level progression system
-- [ ] **Task Completed**
+- [x] **Task Completed**
 **Description:** Implement level advancement based on score/performance.
 **Acceptance Criteria:**
-- [ ] Levels advance at appropriate intervals
-- [ ] Level display updates for player
-- [ ] Level affects difficulty parameters
-- [ ] Clear indication when level increases
+- [x] Levels advance at appropriate intervals
+- [x] Level display updates for player
+- [x] Level affects difficulty parameters
+- [x] Clear indication when level increases
 
 **Estimated Time:** 2 hours
 
 ---
 
 ### TASK-023: Implement difficulty scaling
-- [ ] **Task Completed**
+- [x] **Task Completed**
 **Description:** Adjust game difficulty based on current level (text complexity, spawn rate).
 **Acceptance Criteria:**
-- [ ] Text complexity follows PRD progression (single letters → words)
-- [ ] Spawn rate increases with level
-- [ ] Multiple asteroids appear at higher levels
-- [ ] Difficulty curve feels appropriate for learning
+- [x] Text complexity follows PRD progression (single letters → words)
+- [x] Spawn rate increases with level
+- [x] Multiple asteroids appear at higher levels
+- [x] Difficulty curve feels appropriate for learning
 
 **Estimated Time:** 3 hours
 

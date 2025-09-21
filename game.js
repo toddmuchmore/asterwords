@@ -583,7 +583,10 @@ class TypingAsteroids {
 
         // Scoring system
         this.score = 0;
-        this.pointsPerAsteroid = 10;
+        this.basePointsPerAsteroid = 10;
+        this.totalTyped = 0;
+        this.correctStrikes = 0;
+        this.missedAsteroids = 0;
 
         this.init();
     }
@@ -822,6 +825,11 @@ class TypingAsteroids {
                 }
                 break;
             case 'KeyR':
+                // Reset game stats for testing
+                this.resetGameStats();
+                this.clearAsteroids();
+                break;
+            case 'KeyZ':
                 // Toggle rotation speed (fast/slow)
                 if (this.ship) {
                     const currentSpeed = this.ship.rotationSpeed;
@@ -1033,8 +1041,14 @@ class TypingAsteroids {
      * Handle asteroid reaching center (player loses life)
      */
     handleAsteroidReachCenter(asteroid) {
-        console.log(`💥 Asteroid "${asteroid.text}" hit the center! (Lives system not implemented yet)`);
-        // TODO: Implement lives system in Phase 7
+        console.log(`💀 Asteroid "${asteroid.text}" reached center!`);
+
+        // Track missed asteroids for scoring accuracy
+        this.missedAsteroids++;
+
+        console.log(`📊 Missed asteroids: ${this.missedAsteroids} | Current accuracy: ${this.getAccuracy()}%`);
+
+        // TODO: Implement lives system in TASK-021
         // For now, just log the event
     }
 
@@ -1065,6 +1079,17 @@ class TypingAsteroids {
         this.projectiles = [];
         this.particles = [];
         console.log('All asteroids, projectiles, and particles cleared');
+    }
+
+    /**
+     * Reset game stats for new game
+     */
+    resetGameStats() {
+        this.score = 0;
+        this.totalTyped = 0;
+        this.correctStrikes = 0;
+        this.missedAsteroids = 0;
+        console.log('Game stats reset');
     }
 
     /**
@@ -1115,6 +1140,7 @@ class TypingAsteroids {
         // Add character to buffer
         this.inputBuffer += char;
         this.lastInputTime = currentTime;
+        this.totalTyped++;
 
         // Validate input against asteroids
         this.validateInput();
@@ -1249,9 +1275,12 @@ class TypingAsteroids {
         // Create explosion particles
         this.createExplosionEffect(asteroid.x, asteroid.y);
 
-        // Award points
-        this.score += this.pointsPerAsteroid;
-        console.log(`🎯 Points awarded: ${this.pointsPerAsteroid} | Total score: ${this.score}`);
+        // Calculate and award points
+        const pointsAwarded = this.calculatePoints(asteroid);
+        this.score += pointsAwarded;
+        this.correctStrikes++;
+
+        console.log(`🎯 Points awarded: ${pointsAwarded} | Total score: ${this.score} | Accuracy: ${this.getAccuracy()}%`);
 
         // Remove asteroid from array
         const index = this.asteroids.indexOf(asteroid);
@@ -1263,8 +1292,55 @@ class TypingAsteroids {
         this.clearTarget();
         this.clearInputBuffer();
 
-        // Set success feedback
-        this.setInputFeedback('correct', `+${this.pointsPerAsteroid} points! Destroyed: ${asteroid.text}!`, 1000);
+        // Create detailed feedback message
+        const accuracy = this.getAccuracy();
+        let bonusText = '';
+        if (pointsAwarded > this.basePointsPerAsteroid) {
+            bonusText = ' BONUS!';
+        }
+
+        this.setInputFeedback('correct', `+${pointsAwarded} points${bonusText} | Accuracy: ${accuracy}%`, 1500);
+    }
+
+    /**
+     * Calculate points for destroying an asteroid
+     */
+    calculatePoints(asteroid) {
+        // Base points based on text length/difficulty
+        const textLength = asteroid.text.length;
+        let points = this.basePointsPerAsteroid * textLength;
+
+        // Bonus for accuracy (percentage of correct vs total keystrokes)
+        const accuracy = this.totalTyped > 0 ? (this.correctStrikes / this.totalTyped) : 1;
+        if (accuracy >= 0.9) {
+            points *= 1.5; // 50% bonus for 90%+ accuracy
+        } else if (accuracy >= 0.8) {
+            points *= 1.2; // 20% bonus for 80%+ accuracy
+        }
+
+        // Bonus for speed (if asteroid is still far from center)
+        const centerX = this.displayWidth / 2;
+        const centerY = this.displayHeight / 2;
+        const distanceToCenter = Math.sqrt(
+            Math.pow(asteroid.x - centerX, 2) + Math.pow(asteroid.y - centerY, 2)
+        );
+        const maxDistance = Math.sqrt(centerX * centerX + centerY * centerY);
+        const distanceRatio = distanceToCenter / maxDistance;
+
+        if (distanceRatio > 0.7) {
+            points *= 1.3; // 30% bonus for hitting asteroid when far from center
+        } else if (distanceRatio > 0.5) {
+            points *= 1.1; // 10% bonus for hitting asteroid at medium distance
+        }
+
+        return Math.round(points);
+    }
+
+    /**
+     * Get current accuracy percentage
+     */
+    getAccuracy() {
+        return this.totalTyped > 0 ? Math.round((this.correctStrikes / this.totalTyped) * 100) : 100;
     }
 
     /**
@@ -1666,16 +1742,18 @@ class TypingAsteroids {
         // Score info
         this.ctx.fillStyle = '#ffff00';
         this.ctx.fillText(`Score: ${this.score}`, 10, 305);
+        this.ctx.fillText(`Accuracy: ${this.getAccuracy()}%`, 10, 325);
+        this.ctx.fillText(`Hits: ${this.correctStrikes} | Missed: ${this.missedAsteroids}`, 10, 345);
 
         // Input info
         this.ctx.fillStyle = '#ff00ff';
-        this.ctx.fillText(`Input Buffer: "${this.inputBuffer}"`, 10, 325);
-        this.ctx.fillText(`Feedback: ${this.inputFeedback.type}`, 10, 345);
+        this.ctx.fillText(`Input Buffer: "${this.inputBuffer}"`, 10, 365);
+        this.ctx.fillText(`Feedback: ${this.inputFeedback.type}`, 10, 385);
 
         // Targeting info
         this.ctx.fillStyle = '#00ffff';
-        this.ctx.fillText(`Target: ${this.targetedAsteroid ? this.targetedAsteroid.text : 'None'}`, 10, 365);
-        this.ctx.fillText(`Matches: ${this.matchingAsteroids.length}`, 10, 385);
+        this.ctx.fillText(`Target: ${this.targetedAsteroid ? this.targetedAsteroid.text : 'None'}`, 10, 405);
+        this.ctx.fillText(`Matches: ${this.matchingAsteroids.length}`, 10, 425);
 
         this.ctx.restore();
     }
