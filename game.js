@@ -15,6 +15,9 @@ class Ship {
         this.color = '#00ccff'; // Bright cyan for visibility
         this.outlineColor = '#ffffff'; // White outline
         this.thrusterColor = '#ff6600'; // Orange thruster
+
+        // Collision bounds (circular for simplicity)
+        this.collisionRadius = this.size * 0.8; // Slightly smaller than visual size
     }
 
     /**
@@ -79,6 +82,48 @@ class Ship {
     getRotationDegrees() {
         return this.rotation * 180 / Math.PI;
     }
+
+    /**
+     * Set ship position (for centering)
+     */
+    setPosition(x, y) {
+        this.x = x;
+        this.y = y;
+    }
+
+    /**
+     * Get collision bounds
+     */
+    getCollisionBounds() {
+        return {
+            x: this.x,
+            y: this.y,
+            radius: this.collisionRadius
+        };
+    }
+
+    /**
+     * Check collision with point
+     */
+    collidesWith(x, y, radius = 0) {
+        const dx = this.x - x;
+        const dy = this.y - y;
+        const distance = Math.sqrt(dx * dx + dy * dy);
+        return distance <= (this.collisionRadius + radius);
+    }
+
+    /**
+     * Draw collision bounds for debugging
+     */
+    drawCollisionBounds(ctx) {
+        ctx.save();
+        ctx.strokeStyle = '#ff0000';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.collisionRadius, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+    }
 }
 
 class TypingAsteroids {
@@ -102,6 +147,7 @@ class TypingAsteroids {
 
         // Game objects
         this.ship = null;
+        this.showCollisionBounds = false; // Debug option
 
         this.init();
     }
@@ -194,10 +240,20 @@ class TypingAsteroids {
         this.ctx.imageSmoothingEnabled = true;
         this.ctx.textBaseline = 'middle';
 
-        // Initialize ship at center of canvas
-        this.ship = new Ship(this.displayWidth / 2, this.displayHeight / 2);
+        // Initialize or update ship position at exact center
+        if (!this.ship) {
+            this.ship = new Ship(this.displayWidth / 2, this.displayHeight / 2);
+            console.log(`Ship created at center: (${this.displayWidth / 2}, ${this.displayHeight / 2})`);
+        } else {
+            // Update existing ship position to new center
+            this.ship.setPosition(this.displayWidth / 2, this.displayHeight / 2);
+            console.log(`Ship repositioned to center: (${this.displayWidth / 2}, ${this.displayHeight / 2})`);
+        }
 
         console.log(`Canvas initialized: ${this.displayWidth}x${this.displayHeight} (DPR: ${dpr})`);
+
+        // Verify ship centering
+        this.verifyShipCentering();
     }
 
     /**
@@ -275,6 +331,15 @@ class TypingAsteroids {
                     this.ship.setRotation(this.ship.getRotationDegrees() + 15);
                 }
                 break;
+            case 'KeyC':
+                // Toggle collision bounds display
+                this.showCollisionBounds = !this.showCollisionBounds;
+                console.log(`Collision bounds display: ${this.showCollisionBounds ? 'ON' : 'OFF'}`);
+                break;
+            case 'KeyV':
+                // Verify ship centering
+                this.verifyShipCentering();
+                break;
             default:
                 // Only log alphanumeric keys for typing gameplay
                 if (event.key.match(/^[a-zA-Z0-9 ]$/)) {
@@ -345,6 +410,25 @@ class TypingAsteroids {
     }
 
     /**
+     * Verify ship is properly centered
+     */
+    verifyShipCentering() {
+        if (this.ship) {
+            const centerX = this.displayWidth / 2;
+            const centerY = this.displayHeight / 2;
+            const shipX = this.ship.x;
+            const shipY = this.ship.y;
+
+            console.log(`Canvas center: (${centerX}, ${centerY})`);
+            console.log(`Ship position: (${shipX}, ${shipY})`);
+            console.log(`Ship centered: ${shipX === centerX && shipY === centerY}`);
+
+            return shipX === centerX && shipY === centerY;
+        }
+        return false;
+    }
+
+    /**
      * Main game loop
      */
     gameLoop(currentTime = performance.now()) {
@@ -409,6 +493,11 @@ class TypingAsteroids {
         // Draw ship
         if (this.ship) {
             this.ship.draw(this.ctx);
+
+            // Draw collision bounds if enabled
+            if (this.showCollisionBounds) {
+                this.ship.drawCollisionBounds(this.ctx);
+            }
         }
 
         // Render placeholder text
@@ -425,7 +514,7 @@ class TypingAsteroids {
         this.ctx.font = '14px Arial';
         this.ctx.fillStyle = '#aaa';
         this.ctx.fillText(
-            'Dev Controls: ESC=Pause/Resume | F12=Toggle FPS | F5=Restart | ←→=Rotate Ship',
+            'Dev Controls: ESC=Pause/Resume | F12=Toggle FPS | F5=Restart | ←→=Rotate Ship | C=Collision Bounds',
             this.displayWidth / 2,
             this.displayHeight / 2 + 20
         );

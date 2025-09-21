@@ -67,13 +67,13 @@ This document breaks down the PRD into small, atomic tasks that can be implement
 ---
 
 ### TASK-005: Position ship in center of screen
-- [ ] **Task Completed**
+- [x] **Task Completed**
 **Description:** Implement ship positioning logic to keep it centered on screen.
 **Acceptance Criteria:**
-- [ ] Ship remains exactly centered regardless of canvas size
-- [ ] Ship position updates correctly when window is resized
-- [ ] Ship has proper collision bounds defined
-- [ ] Position calculations are accurate
+- [x] Ship remains exactly centered regardless of canvas size
+- [x] Ship position updates correctly when window is resized
+- [x] Ship has proper collision bounds defined
+- [x] Position calculations are accurate
 
 **Estimated Time:** 1 hour
 
