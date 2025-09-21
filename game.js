@@ -10,7 +10,9 @@ class Ship {
     constructor(x, y) {
         this.x = x;
         this.y = y;
-        this.rotation = 0; // Rotation in radians
+        this.rotation = 0; // Current rotation in radians
+        this.targetRotation = 0; // Target rotation for smooth interpolation
+        this.rotationSpeed = 4; // Rotation speed in radians per second
         this.size = 20; // Base size for scaling
         this.color = '#00ccff'; // Bright cyan for visibility
         this.outlineColor = '#ffffff'; // White outline
@@ -70,17 +72,72 @@ class Ship {
     }
 
     /**
-     * Set rotation angle (in degrees, converted to radians)
+     * Update ship rotation (called every frame)
      */
-    setRotation(degrees) {
-        this.rotation = degrees * Math.PI / 180;
+    update(deltaTime) {
+        // Smooth rotation interpolation
+        if (Math.abs(this.targetRotation - this.rotation) > 0.01) {
+            // Calculate shortest rotation direction
+            let rotationDiff = this.targetRotation - this.rotation;
+
+            // Handle 360-degree wrap-around
+            while (rotationDiff > Math.PI) rotationDiff -= 2 * Math.PI;
+            while (rotationDiff < -Math.PI) rotationDiff += 2 * Math.PI;
+
+            // Apply rotation speed with delta time
+            const rotationStep = this.rotationSpeed * (deltaTime / 1000);
+            const actualRotation = Math.sign(rotationDiff) * Math.min(Math.abs(rotationDiff), rotationStep);
+
+            this.rotation += actualRotation;
+
+            // Normalize rotation to 0-2π range
+            this.rotation = ((this.rotation % (2 * Math.PI)) + (2 * Math.PI)) % (2 * Math.PI);
+        }
     }
 
     /**
-     * Get rotation in degrees
+     * Set target rotation angle (in degrees) for smooth rotation
+     */
+    setTargetRotation(degrees) {
+        this.targetRotation = (degrees * Math.PI / 180) % (2 * Math.PI);
+        if (this.targetRotation < 0) this.targetRotation += 2 * Math.PI;
+    }
+
+    /**
+     * Set rotation angle immediately (in degrees, no interpolation)
+     */
+    setRotation(degrees) {
+        this.rotation = (degrees * Math.PI / 180) % (2 * Math.PI);
+        if (this.rotation < 0) this.rotation += 2 * Math.PI;
+        this.targetRotation = this.rotation;
+    }
+
+    /**
+     * Get current rotation in degrees
      */
     getRotationDegrees() {
-        return this.rotation * 180 / Math.PI;
+        return (this.rotation * 180 / Math.PI) % 360;
+    }
+
+    /**
+     * Get target rotation in degrees
+     */
+    getTargetRotationDegrees() {
+        return (this.targetRotation * 180 / Math.PI) % 360;
+    }
+
+    /**
+     * Check if ship is currently rotating
+     */
+    isRotating() {
+        return Math.abs(this.targetRotation - this.rotation) > 0.01;
+    }
+
+    /**
+     * Set rotation speed (radians per second)
+     */
+    setRotationSpeed(radiansPerSecond) {
+        this.rotationSpeed = radiansPerSecond;
     }
 
     /**
@@ -294,7 +351,7 @@ class TypingAsteroids {
      */
     handleKeyDown(event) {
         // Only prevent default for non-typing control keys
-        const controlKeys = ['Escape', 'F5', 'F12', 'ArrowLeft', 'ArrowRight'];
+        const controlKeys = ['Escape', 'F5', 'F12', 'ArrowLeft', 'ArrowRight', 'Digit1', 'Digit2', 'Digit3', 'Digit4'];
 
         if (controlKeys.includes(event.code)) {
             event.preventDefault();
@@ -320,15 +377,15 @@ class TypingAsteroids {
                 setTimeout(() => this.start(), 100);
                 break;
             case 'ArrowLeft':
-                // Test ship rotation (left)
+                // Test ship rotation (left) - smooth rotation
                 if (this.ship) {
-                    this.ship.setRotation(this.ship.getRotationDegrees() - 15);
+                    this.ship.setTargetRotation(this.ship.getTargetRotationDegrees() - 45);
                 }
                 break;
             case 'ArrowRight':
-                // Test ship rotation (right)
+                // Test ship rotation (right) - smooth rotation
                 if (this.ship) {
-                    this.ship.setRotation(this.ship.getRotationDegrees() + 15);
+                    this.ship.setTargetRotation(this.ship.getTargetRotationDegrees() + 45);
                 }
                 break;
             case 'KeyC':
@@ -339,6 +396,39 @@ class TypingAsteroids {
             case 'KeyV':
                 // Verify ship centering
                 this.verifyShipCentering();
+                break;
+            case 'Digit1':
+                // Point ship to 0 degrees (right)
+                if (this.ship) {
+                    this.ship.setTargetRotation(0);
+                }
+                break;
+            case 'Digit2':
+                // Point ship to 90 degrees (down)
+                if (this.ship) {
+                    this.ship.setTargetRotation(90);
+                }
+                break;
+            case 'Digit3':
+                // Point ship to 180 degrees (left)
+                if (this.ship) {
+                    this.ship.setTargetRotation(180);
+                }
+                break;
+            case 'Digit4':
+                // Point ship to 270 degrees (up)
+                if (this.ship) {
+                    this.ship.setTargetRotation(270);
+                }
+                break;
+            case 'KeyS':
+                // Toggle rotation speed (fast/slow)
+                if (this.ship) {
+                    const currentSpeed = this.ship.rotationSpeed;
+                    const newSpeed = currentSpeed === 4 ? 1 : 4;
+                    this.ship.setRotationSpeed(newSpeed);
+                    console.log(`Rotation speed: ${newSpeed} rad/s`);
+                }
                 break;
             default:
                 // Only log alphanumeric keys for typing gameplay
@@ -471,8 +561,12 @@ class TypingAsteroids {
      * Update game logic
      */
     update(deltaTime) {
-        // Game logic will be implemented in future tasks
-        // deltaTime can be used for frame-rate independent animations
+        // Update ship rotation
+        if (this.ship) {
+            this.ship.update(deltaTime);
+        }
+
+        // Other game logic will be implemented in future tasks
     }
 
     /**
@@ -511,12 +605,17 @@ class TypingAsteroids {
         );
 
         // Render control instructions
-        this.ctx.font = '14px Arial';
+        this.ctx.font = '12px Arial';
         this.ctx.fillStyle = '#aaa';
         this.ctx.fillText(
-            'Dev Controls: ESC=Pause/Resume | F12=Toggle FPS | F5=Restart | ←→=Rotate Ship | C=Collision Bounds',
+            'Dev Controls: ESC=Pause/Resume | F12=Toggle FPS | F5=Restart | ←→=Rotate | 1234=Point Direction',
             this.displayWidth / 2,
             this.displayHeight / 2 + 20
+        );
+        this.ctx.fillText(
+            'C=Collision Bounds | V=Verify Center | S=Toggle Speed',
+            this.displayWidth / 2,
+            this.displayHeight / 2 + 35
         );
 
         // Show game state
@@ -556,6 +655,15 @@ class TypingAsteroids {
         this.ctx.fillStyle = '#ffffff';
         this.ctx.fillText(`Frame Count: ${this.frameCount}`, 10, 85);
         this.ctx.fillText(`Game Running: ${this.gameRunning}`, 10, 105);
+
+        // Ship rotation info
+        if (this.ship) {
+            this.ctx.fillStyle = '#ffaa00';
+            this.ctx.fillText(`Ship Angle: ${this.ship.getRotationDegrees().toFixed(1)}°`, 10, 125);
+            this.ctx.fillText(`Target: ${this.ship.getTargetRotationDegrees().toFixed(1)}°`, 10, 145);
+            this.ctx.fillText(`Rotating: ${this.ship.isRotating() ? 'Yes' : 'No'}`, 10, 165);
+            this.ctx.fillText(`Speed: ${this.ship.rotationSpeed.toFixed(1)} rad/s`, 10, 185);
+        }
 
         this.ctx.restore();
     }

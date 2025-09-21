@@ -80,13 +80,13 @@ This document breaks down the PRD into small, atomic tasks that can be implement
 ---
 
 ### TASK-006: Implement ship rotation mechanics
-- [ ] **Task Completed**
+- [x] **Task Completed**
 **Description:** Add ability for ship to rotate smoothly to face different directions.
 **Acceptance Criteria:**
-- [ ] Ship can rotate to any angle (0-360 degrees)
-- [ ] Rotation is smooth and visually appealing
-- [ ] Rotation speed is appropriate (not too fast/slow)
-- [ ] Ship maintains center position during rotation
+- [x] Ship can rotate to any angle (0-360 degrees)
+- [x] Rotation is smooth and visually appealing
+- [x] Rotation speed is appropriate (not too fast/slow)
+- [x] Ship maintains center position during rotation
 
 **Estimated Time:** 2 hours
 
