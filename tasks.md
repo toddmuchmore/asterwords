@@ -406,13 +406,13 @@ This document breaks down the PRD into small, atomic tasks that can be implement
 ---
 
 ### TASK-030: Implement game over screen
-- [ ] **Task Completed**
+- [x] **Task Completed**
 **Description:** Show game over screen with final score and restart option.
 **Acceptance Criteria:**
-- [ ] Displays final score and level reached
-- [ ] Easy restart option without page reload
-- [ ] Encouraging message for educational context
-- [ ] Option to view high scores
+- [x] Displays final score and level reached
+- [x] Easy restart option without page reload
+- [x] Encouraging message for educational context
+- [x] Option to view high scores
 
 **Estimated Time:** 2 hours
 

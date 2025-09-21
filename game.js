@@ -776,6 +776,15 @@ class TypingAsteroids {
             }
         }
 
+        // Handle game over screen controls
+        if (this.gameState === GameState.GAME_OVER) {
+            if (event.code === 'Space') {
+                event.preventDefault();
+                this.restartGame();
+                return;
+            }
+        }
+
         // Only prevent default for non-typing control keys (removed digits since they're typing keys)
         const controlKeys = ['Escape', 'F1', 'F2', 'F3', 'F4', 'F5', 'F12', 'ArrowLeft', 'ArrowRight', 'Space'];
 
@@ -916,6 +925,10 @@ class TypingAsteroids {
         if (this.gameState === GameState.START_SCREEN) {
             this.startGame();
         }
+        // Handle click to restart from game over screen
+        else if (this.gameState === GameState.GAME_OVER) {
+            this.restartGame();
+        }
     }
 
     /**
@@ -987,6 +1000,39 @@ class TypingAsteroids {
         this.spawningEnabled = true;
 
         console.log('Game state reset');
+    }
+
+    /**
+     * Handle game over when lives reach zero
+     */
+    handleGameOver() {
+        this.gameState = GameState.GAME_OVER;
+        this.gameOver = true;
+        console.log('Game Over! Final score:', this.score, 'Level reached:', this.currentLevel);
+
+        // Stop spawning new asteroids
+        this.spawningEnabled = false;
+
+        // Clear any existing input
+        this.inputBuffer = '';
+        this.targetedAsteroid = null;
+        this.matchingAsteroids = [];
+    }
+
+    /**
+     * Restart the game from game over screen
+     */
+    restartGame() {
+        console.log('Restarting game...');
+        this.gameState = GameState.PLAYING;
+        this.resetGame();
+
+        // Spawn initial asteroids after a brief delay
+        setTimeout(() => {
+            this.spawnAsteroid();
+            this.spawnAsteroid();
+            console.log(`🚀 Game restarted with 2 asteroids. Total asteroids: ${this.asteroids.length}`);
+        }, 500);
     }
 
     /**
@@ -1956,37 +2002,58 @@ class TypingAsteroids {
         this.ctx.fillStyle = 'rgba(0, 0, 0, 0.8)';
         this.ctx.fillRect(0, 0, this.displayWidth, this.displayHeight);
 
-        // Game Over text
+        // Encouraging title instead of harsh "GAME OVER"
         this.ctx.font = 'bold 48px Arial';
-        this.ctx.fillStyle = '#ff0000';
+        this.ctx.fillStyle = '#ffaa00';
         this.ctx.textAlign = 'center';
         this.ctx.fillText(
-            'GAME OVER',
+            'Great Job!',
             this.displayWidth / 2,
-            this.displayHeight / 2 - 60
+            this.displayHeight / 2 - 80
+        );
+
+        // Encouraging subtitle
+        this.ctx.font = '20px Arial';
+        this.ctx.fillStyle = '#ffffff';
+        this.ctx.fillText(
+            'You\'re getting better at typing!',
+            this.displayWidth / 2,
+            this.displayHeight / 2 - 40
         );
 
         // Final score
         this.ctx.font = '24px Arial';
-        this.ctx.fillStyle = '#ffffff';
+        this.ctx.fillStyle = '#00ffff';
         this.ctx.fillText(
             `Final Score: ${this.score}`,
             this.displayWidth / 2,
-            this.displayHeight / 2 - 10
+            this.displayHeight / 2 - 5
         );
         this.ctx.fillText(
             `Level Reached: ${this.currentLevel}`,
             this.displayWidth / 2,
-            this.displayHeight / 2 + 20
+            this.displayHeight / 2 + 25
         );
 
+        // Calculate and show accuracy if available
+        const accuracy = this.getAccuracy();
+        if (accuracy >= 0) {
+            this.ctx.font = '18px Arial';
+            this.ctx.fillStyle = '#90ee90';
+            this.ctx.fillText(
+                `Typing Accuracy: ${accuracy}%`,
+                this.displayWidth / 2,
+                this.displayHeight / 2 + 50
+            );
+        }
+
         // Restart instructions
-        this.ctx.font = '20px Arial';
+        this.ctx.font = 'bold 24px Arial';
         this.ctx.fillStyle = '#00ff00';
         this.ctx.fillText(
-            'Press F5 to Restart',
+            'Press SPACEBAR or CLICK to Play Again!',
             this.displayWidth / 2,
-            this.displayHeight / 2 + 70
+            this.displayHeight / 2 + 90
         );
 
         this.ctx.restore();
