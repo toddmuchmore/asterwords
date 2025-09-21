@@ -1,0 +1,611 @@
+# Typing Asteroids - Development Tasks
+
+This document breaks down the PRD into small, atomic tasks that can be implemented one at a time. Each task represents a single git commit worth of work (1-3 hours).
+
+## 📋 Task Status Legend
+- 🔲 Not Started
+- 🔄 In Progress
+- ✅ Completed
+
+---
+
+## 🚀 Phase 1: Project Setup & Foundation
+
+### TASK-001: Create basic project structure
+- [x] **Task Completed**
+**Description:** Set up the initial HTML, CSS, and JavaScript files with basic boilerplate code.
+**Acceptance Criteria:**
+- [x] Create `index.html` with basic HTML5 structure
+- [x] Create `styles.css` with CSS reset and basic styling
+- [x] Create `game.js` with basic JavaScript structure
+- [x] Files load without errors in browser
+- [x] Basic page title and meta tags included
+
+**Estimated Time:** 1 hour
+
+---
+
+### TASK-002: Set up game canvas and container
+- [ ] **Task Completed**
+**Description:** Create the main game canvas element and container with proper sizing.
+**Acceptance Criteria:**
+- [ ] Canvas element added to HTML with appropriate dimensions
+- [ ] Canvas responsive to window size (within reasonable bounds)
+- [ ] Basic dark space-themed background color applied
+- [ ] Canvas renders properly in all target browsers
+
+**Estimated Time:** 1 hour
+
+---
+
+### TASK-003: Implement basic game loop structure
+- [ ] **Task Completed**
+**Description:** Create the foundation game loop with requestAnimationFrame for smooth rendering.
+**Acceptance Criteria:**
+- [ ] Game loop runs at 60 FPS
+- [ ] Clear/update/render cycle implemented
+- [ ] Basic FPS counter for debugging (can be hidden later)
+- [ ] Game loop can be started and stopped
+
+**Estimated Time:** 2 hours
+
+---
+
+## 🚢 Phase 2: Ship Implementation
+
+### TASK-004: Create ship visual design
+- [ ] **Task Completed**
+**Description:** Design and implement the ship graphics (either SVG or canvas drawing).
+**Acceptance Criteria:**
+- [ ] Ship has clear triangular or spaceship-like appearance
+- [ ] Ship is easily visible against dark background
+- [ ] Ship design is appropriate for target age group
+- [ ] Ship graphics are scalable/resolution independent
+
+**Estimated Time:** 2 hours
+
+---
+
+### TASK-005: Position ship in center of screen
+- [ ] **Task Completed**
+**Description:** Implement ship positioning logic to keep it centered on screen.
+**Acceptance Criteria:**
+- [ ] Ship remains exactly centered regardless of canvas size
+- [ ] Ship position updates correctly when window is resized
+- [ ] Ship has proper collision bounds defined
+- [ ] Position calculations are accurate
+
+**Estimated Time:** 1 hour
+
+---
+
+### TASK-006: Implement ship rotation mechanics
+- [ ] **Task Completed**
+**Description:** Add ability for ship to rotate smoothly to face different directions.
+**Acceptance Criteria:**
+- [ ] Ship can rotate to any angle (0-360 degrees)
+- [ ] Rotation is smooth and visually appealing
+- [ ] Rotation speed is appropriate (not too fast/slow)
+- [ ] Ship maintains center position during rotation
+
+**Estimated Time:** 2 hours
+
+---
+
+## 🪨 Phase 3: Basic Asteroid System
+
+### TASK-007: Create asteroid visual design
+- [ ] **Task Completed**
+**Description:** Design basic asteroid graphics with proper sizing for text display.
+**Acceptance Criteria:**
+- [ ] Asteroid has rocky, space-like appearance
+- [ ] Asteroid size accommodates text display (minimum 80x80px)
+- [ ] Visual design fits space theme
+- [ ] Asteroid is clearly distinguishable from background
+
+**Estimated Time:** 2 hours
+
+---
+
+### TASK-008: Implement asteroid spawning system
+- [ ] **Task Completed**
+**Description:** Create system to spawn asteroids at random positions along screen edges.
+**Acceptance Criteria:**
+- [ ] Asteroids spawn from random positions on screen edges (top, right, bottom, left)
+- [ ] Spawning rate is configurable
+- [ ] No asteroids spawn too close to each other initially
+- [ ] Spawning system can be started/stopped
+
+**Estimated Time:** 2 hours
+
+---
+
+### TASK-009: Add asteroid movement toward center
+- [ ] **Task Completed**
+**Description:** Implement movement system for asteroids to travel toward screen center.
+**Acceptance Criteria:**
+- [ ] Asteroids move at constant speed toward center
+- [ ] Movement direction is calculated correctly from spawn position
+- [ ] Speed is configurable for difficulty adjustment
+- [ ] Asteroids are removed when they reach center or go off-screen
+
+**Estimated Time:** 2 hours
+
+---
+
+### TASK-010: Add text display on asteroids
+- [ ] **Task Completed**
+**Description:** Render letters/words on asteroids with proper typography.
+**Acceptance Criteria:**
+- [ ] Text is clearly readable (minimum 24px font size)
+- [ ] High contrast between text and asteroid background
+- [ ] Text is centered on asteroid
+- [ ] Font choice is appropriate for children (clear, simple)
+
+**Estimated Time:** 2 hours
+
+---
+
+## ⌨️ Phase 4: Input System
+
+### TASK-011: Implement keyboard input capture
+- [ ] **Task Completed**
+**Description:** Set up keyboard event handling for all alphanumeric keys.
+**Acceptance Criteria:**
+- [ ] Captures all letter keys (a-z, A-Z)
+- [ ] Captures number keys (0-9) for future use
+- [ ] Prevents default browser behavior for game keys
+- [ ] Input works across all target browsers
+
+**Estimated Time:** 1 hour
+
+---
+
+### TASK-012: Create input buffer system
+- [ ] **Task Completed**
+**Description:** Implement system to accumulate typed characters and match against asteroids.
+**Acceptance Criteria:**
+- [ ] Typed characters are stored in buffer
+- [ ] Buffer can be cleared/reset
+- [ ] Buffer displays current input to player
+- [ ] Buffer handles rapid typing without loss
+
+**Estimated Time:** 2 hours
+
+---
+
+### TASK-013: Add input validation and feedback
+- [ ] **Task Completed**
+**Description:** Validate typed input against available asteroids and provide immediate feedback.
+**Acceptance Criteria:**
+- [ ] Correct keystrokes provide positive visual feedback
+- [ ] Incorrect keystrokes provide clear error indication
+- [ ] Case sensitivity matches asteroid text exactly
+- [ ] Feedback is immediate (< 50ms response time)
+
+**Estimated Time:** 2 hours
+
+---
+
+## 🎯 Phase 5: Targeting System
+
+### TASK-014: Implement asteroid selection logic
+- [ ] **Task Completed**
+**Description:** Create system to select which asteroid matches current typed input.
+**Acceptance Criteria:**
+- [ ] Input buffer is matched against all visible asteroids
+- [ ] Partial matches are highlighted appropriately
+- [ ] Complete matches trigger asteroid selection
+- [ ] System handles multiple asteroids with same starting letters
+
+**Estimated Time:** 3 hours
+
+---
+
+### TASK-015: Add ship auto-rotation to target
+- [ ] **Task Completed**
+**Description:** Make ship automatically rotate to face the currently targeted asteroid.
+**Acceptance Criteria:**
+- [ ] Ship smoothly rotates to face targeted asteroid
+- [ ] Rotation speed feels natural (not too fast/slow)
+- [ ] Ship continues tracking asteroid as it moves
+- [ ] Clear visual indication of which asteroid is targeted
+
+**Estimated Time:** 2 hours
+
+---
+
+### TASK-016: Add visual targeting indicators
+- [ ] **Task Completed**
+**Description:** Provide clear visual feedback showing which asteroid is currently targeted.
+**Acceptance Criteria:**
+- [ ] Targeted asteroid is visually distinguished (highlight, outline, etc.)
+- [ ] Targeting indicator is clearly visible
+- [ ] Indicator updates immediately when target changes
+- [ ] Visual design fits overall game aesthetic
+
+**Estimated Time:** 1 hour
+
+---
+
+## 💥 Phase 6: Combat System
+
+### TASK-017: Implement firing mechanism
+- [ ] **Task Completed**
+**Description:** Add projectile firing from ship toward targeted asteroid.
+**Acceptance Criteria:**
+- [ ] Projectile fires from ship position toward target
+- [ ] Projectile has appropriate speed and visual design
+- [ ] Firing occurs automatically when typing is completed
+- [ ] Multiple projectiles can exist simultaneously if needed
+
+**Estimated Time:** 2 hours
+
+---
+
+### TASK-018: Add collision detection
+- [ ] **Task Completed**
+**Description:** Detect when projectiles hit asteroids or asteroids reach center.
+**Acceptance Criteria:**
+- [ ] Accurate collision detection between projectiles and asteroids
+- [ ] Detection when asteroids reach screen center
+- [ ] Collision bounds are appropriate for visual elements
+- [ ] No false positives or missed collisions
+
+**Estimated Time:** 2 hours
+
+---
+
+### TASK-019: Implement asteroid destruction
+- [ ] **Task Completed**
+**Description:** Handle asteroid destruction when hit by projectiles.
+**Acceptance Criteria:**
+- [ ] Asteroids are removed when hit by matching projectile
+- [ ] Visual destruction effect (simple is fine for now)
+- [ ] Points are awarded for successful destruction
+- [ ] Input buffer is cleared after successful hit
+
+**Estimated Time:** 2 hours
+
+---
+
+## 🎮 Phase 7: Game Logic Core
+
+### TASK-020: Implement scoring system
+- [ ] **Task Completed**
+**Description:** Add point calculation and tracking for destroyed asteroids.
+**Acceptance Criteria:**
+- [ ] Points awarded based on asteroid difficulty/length
+- [ ] Score persists throughout game session
+- [ ] Score calculation is clear and fair
+- [ ] Bonus points for accuracy/speed (optional enhancement)
+
+**Estimated Time:** 1 hour
+
+---
+
+### TASK-021: Add lives system
+- [ ] **Task Completed**
+**Description:** Implement player lives that decrease when asteroids reach center.
+**Acceptance Criteria:**
+- [ ] Player starts with 3 lives
+- [ ] Lives decrease when asteroids reach center
+- [ ] Game ends when lives reach 0
+- [ ] Lives are clearly displayed to player
+
+**Estimated Time:** 2 hours
+
+---
+
+### TASK-022: Create level progression system
+- [ ] **Task Completed**
+**Description:** Implement level advancement based on score/performance.
+**Acceptance Criteria:**
+- [ ] Levels advance at appropriate intervals
+- [ ] Level display updates for player
+- [ ] Level affects difficulty parameters
+- [ ] Clear indication when level increases
+
+**Estimated Time:** 2 hours
+
+---
+
+### TASK-023: Implement difficulty scaling
+- [ ] **Task Completed**
+**Description:** Adjust game difficulty based on current level (text complexity, spawn rate).
+**Acceptance Criteria:**
+- [ ] Text complexity follows PRD progression (single letters → words)
+- [ ] Spawn rate increases with level
+- [ ] Multiple asteroids appear at higher levels
+- [ ] Difficulty curve feels appropriate for learning
+
+**Estimated Time:** 3 hours
+
+---
+
+## 🖥️ Phase 8: User Interface
+
+### TASK-024: Add score display
+- [ ] **Task Completed**
+**Description:** Create UI element to show current score in top-left corner.
+**Acceptance Criteria:**
+- [ ] Score is clearly visible and readable
+- [ ] Updates in real-time as points are earned
+- [ ] Positioned in top-left corner as per PRD
+- [ ] Styling fits game theme
+
+**Estimated Time:** 1 hour
+
+---
+
+### TASK-025: Add lives display
+- [ ] **Task Completed**
+**Description:** Show remaining lives in top-right corner.
+**Acceptance Criteria:**
+- [ ] Lives count is clearly visible
+- [ ] Updates immediately when lives are lost
+- [ ] Positioned in top-right corner as per PRD
+- [ ] Visual design indicates health/lives concept
+
+**Estimated Time:** 1 hour
+
+---
+
+### TASK-026: Add level indicator
+- [ ] **Task Completed**
+**Description:** Display current level/difficulty in top-center of screen.
+**Acceptance Criteria:**
+- [ ] Level number is clearly displayed
+- [ ] Updates when level advances
+- [ ] Positioned in top-center as per PRD
+- [ ] May include difficulty indicator
+
+**Estimated Time:** 1 hour
+
+---
+
+### TASK-027: Add typing input display
+- [ ] **Task Completed**
+**Description:** Show current typed input at bottom of screen.
+**Acceptance Criteria:**
+- [ ] Current input buffer is visible to player
+- [ ] Updates in real-time as player types
+- [ ] Positioned at bottom of screen as per PRD
+- [ ] Clear, readable font appropriate for children
+
+**Estimated Time:** 1 hour
+
+---
+
+## 🎯 Phase 9: Game States & Flow
+
+### TASK-028: Implement game start screen
+- [ ] **Task Completed**
+**Description:** Create welcome screen with instructions and start button.
+**Acceptance Criteria:**
+- [ ] Clear instructions appropriate for target age group
+- [ ] Easy way to start game (spacebar or click)
+- [ ] Instructions cover basic controls and objectives
+- [ ] Professional but child-friendly design
+
+**Estimated Time:** 2 hours
+
+---
+
+### TASK-029: Add pause/resume functionality
+- [ ] **Task Completed**
+**Description:** Allow players to pause and resume game with spacebar/ESC.
+**Acceptance Criteria:**
+- [ ] Game can be paused with spacebar or ESC key
+- [ ] All game elements freeze during pause
+- [ ] Clear indication that game is paused
+- [ ] Easy to resume from paused state
+
+**Estimated Time:** 2 hours
+
+---
+
+### TASK-030: Implement game over screen
+- [ ] **Task Completed**
+**Description:** Show game over screen with final score and restart option.
+**Acceptance Criteria:**
+- [ ] Displays final score and level reached
+- [ ] Easy restart option without page reload
+- [ ] Encouraging message for educational context
+- [ ] Option to view high scores
+
+**Estimated Time:** 2 hours
+
+---
+
+### TASK-031: Add high score tracking
+- [ ] **Task Completed**
+**Description:** Store and display high scores using localStorage.
+**Acceptance Criteria:**
+- [ ] High scores persist between sessions
+- [ ] Top 5-10 scores are stored
+- [ ] High scores displayed on game over screen
+- [ ] Scores include level reached and accuracy if possible
+
+**Estimated Time:** 2 hours
+
+---
+
+## 🎨 Phase 10: Polish & Enhancement
+
+### TASK-032: Add visual effects for destruction
+- [ ] **Task Completed**
+**Description:** Create satisfying visual effects when asteroids are destroyed.
+**Acceptance Criteria:**
+- [ ] Asteroid destruction has particle effect or animation
+- [ ] Effects are performance-friendly
+- [ ] Visual feedback is satisfying but not distracting
+- [ ] Effects scale appropriately with game performance
+
+**Estimated Time:** 2 hours
+
+---
+
+### TASK-033: Implement smooth animations
+- [ ] **Task Completed**
+**Description:** Polish all animations for smooth, professional feel.
+**Acceptance Criteria:**
+- [ ] Ship rotation is smooth with easing
+- [ ] Asteroid movement is fluid
+- [ ] UI updates are smooth
+- [ ] 60 FPS maintained with all animations
+
+**Estimated Time:** 2 hours
+
+---
+
+### TASK-034: Add accessibility features
+- [ ] **Task Completed**
+**Description:** Ensure game meets accessibility requirements from PRD.
+**Acceptance Criteria:**
+- [ ] High contrast ratios for text visibility
+- [ ] Keyboard-only navigation support
+- [ ] Clear focus indicators
+- [ ] Text scaling support
+
+**Estimated Time:** 2 hours
+
+---
+
+### TASK-035: Optimize performance
+- [ ] **Task Completed**
+**Description:** Profile and optimize game performance for target hardware.
+**Acceptance Criteria:**
+- [ ] Maintains 60 FPS on typical school computers
+- [ ] Memory usage stays under 100MB
+- [ ] Load time under 3 seconds
+- [ ] No memory leaks during extended play
+
+**Estimated Time:** 3 hours
+
+---
+
+## 🔊 Phase 11: Audio (Optional)
+
+### TASK-036: Add sound effects
+- [ ] **Task Completed**
+**Description:** Implement basic sound effects for firing and destruction.
+**Acceptance Criteria:**
+- [ ] Laser firing sound effect
+- [ ] Asteroid destruction sound effect
+- [ ] Sounds are appropriate for classroom environment
+- [ ] All sounds can be muted/unmuted
+
+**Estimated Time:** 2 hours
+
+---
+
+### TASK-037: Add background audio
+- [ ] **Task Completed**
+**Description:** Implement subtle background music or ambient space sounds.
+**Acceptance Criteria:**
+- [ ] Background audio enhances but doesn't distract
+- [ ] Volume is appropriate for educational setting
+- [ ] Audio loops seamlessly
+- [ ] Can be disabled completely
+
+**Estimated Time:** 2 hours
+
+---
+
+## 🧪 Phase 12: Testing & Refinement
+
+### TASK-038: Cross-browser testing
+- [ ] **Task Completed**
+**Description:** Test game functionality across all target browsers.
+**Acceptance Criteria:**
+- [ ] Works in Chrome 80+, Firefox 75+, Safari 13+, Edge 80+
+- [ ] All features function consistently
+- [ ] Performance is acceptable across browsers
+- [ ] Visual appearance is consistent
+
+**Estimated Time:** 2 hours
+
+---
+
+### TASK-039: Educational effectiveness testing
+- [ ] **Task Completed**
+**Description:** Validate that difficulty progression supports learning objectives.
+**Acceptance Criteria:**
+- [ ] Difficulty curve is appropriate for target age group
+- [ ] Game encourages accuracy over speed initially
+- [ ] Progression feels rewarding and motivating
+- [ ] Text complexity increases at appropriate pace
+
+**Estimated Time:** 2 hours
+
+---
+
+### TASK-040: Final polish and bug fixes
+- [ ] **Task Completed**
+**Description:** Address any remaining issues and add final polish.
+**Acceptance Criteria:**
+- [ ] All known bugs are fixed
+- [ ] Game feels polished and professional
+- [ ] Performance is optimized
+- [ ] Ready for deployment
+
+**Estimated Time:** 3 hours
+
+---
+
+## 📦 Deployment Tasks
+
+### TASK-041: Prepare production build
+- [ ] **Task Completed**
+**Description:** Optimize files for production deployment.
+**Acceptance Criteria:**
+- [ ] Files are minified appropriately
+- [ ] Assets are optimized for loading speed
+- [ ] Total file size under 5MB
+- [ ] Works as static files without server
+
+**Estimated Time:** 1 hour
+
+---
+
+### TASK-042: Create deployment documentation
+- [ ] **Task Completed**
+**Description:** Document how to deploy and configure the game.
+**Acceptance Criteria:**
+- [ ] Clear deployment instructions
+- [ ] System requirements documented
+- [ ] Configuration options explained
+- [ ] Troubleshooting guide included
+
+**Estimated Time:** 1 hour
+
+---
+
+## 📊 Summary
+
+**Total Tasks:** 42
+**Estimated Total Time:** 85 hours
+**Average Task Size:** 2 hours
+
+### Phase Breakdown:
+- **Phase 1:** Project Setup (4 hours)
+- **Phase 2:** Ship Implementation (5 hours)
+- **Phase 3:** Asteroid System (8 hours)
+- **Phase 4:** Input System (5 hours)
+- **Phase 5:** Targeting System (6 hours)
+- **Phase 6:** Combat System (6 hours)
+- **Phase 7:** Game Logic (8 hours)
+- **Phase 8:** User Interface (4 hours)
+- **Phase 9:** Game States (8 hours)
+- **Phase 10:** Polish (9 hours)
+- **Phase 11:** Audio (4 hours) - Optional
+- **Phase 12:** Testing (7 hours)
+- **Deployment:** (2 hours)
+
+### Usage Instructions:
+1. Work through tasks in order within each phase
+2. Complete acceptance criteria before moving to next task
+3. Each task should result in a single git commit
+4. Test functionality after each task completion
+5. Some tasks may be done in parallel within phases
