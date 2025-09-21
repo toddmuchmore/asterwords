@@ -95,52 +95,52 @@ This document breaks down the PRD into small, atomic tasks that can be implement
 ## 🪨 Phase 3: Basic Asteroid System
 
 ### TASK-007: Create asteroid visual design
-- [ ] **Task Completed**
+- [x] **Task Completed**
 **Description:** Design basic asteroid graphics with proper sizing for text display.
 **Acceptance Criteria:**
-- [ ] Asteroid has rocky, space-like appearance
-- [ ] Asteroid size accommodates text display (minimum 80x80px)
-- [ ] Visual design fits space theme
-- [ ] Asteroid is clearly distinguishable from background
+- [x] Asteroid has rocky, space-like appearance
+- [x] Asteroid size accommodates text display (minimum 80x80px)
+- [x] Visual design fits space theme
+- [x] Asteroid is clearly distinguishable from background
 
 **Estimated Time:** 2 hours
 
 ---
 
 ### TASK-008: Implement asteroid spawning system
-- [ ] **Task Completed**
+- [x] **Task Completed**
 **Description:** Create system to spawn asteroids at random positions along screen edges.
 **Acceptance Criteria:**
-- [ ] Asteroids spawn from random positions on screen edges (top, right, bottom, left)
-- [ ] Spawning rate is configurable
-- [ ] No asteroids spawn too close to each other initially
-- [ ] Spawning system can be started/stopped
+- [x] Asteroids spawn from random positions on screen edges (top, right, bottom, left)
+- [x] Spawning rate is configurable
+- [x] No asteroids spawn too close to each other initially
+- [x] Spawning system can be started/stopped
 
 **Estimated Time:** 2 hours
 
 ---
 
 ### TASK-009: Add asteroid movement toward center
-- [ ] **Task Completed**
+- [x] **Task Completed**
 **Description:** Implement movement system for asteroids to travel toward screen center.
 **Acceptance Criteria:**
-- [ ] Asteroids move at constant speed toward center
-- [ ] Movement direction is calculated correctly from spawn position
-- [ ] Speed is configurable for difficulty adjustment
-- [ ] Asteroids are removed when they reach center or go off-screen
+- [x] Asteroids move at constant speed toward center
+- [x] Movement direction is calculated correctly from spawn position
+- [x] Speed is configurable for difficulty adjustment
+- [x] Asteroids are removed when they reach center or go off-screen
 
 **Estimated Time:** 2 hours
 
 ---
 
 ### TASK-010: Add text display on asteroids
-- [ ] **Task Completed**
+- [x] **Task Completed**
 **Description:** Render letters/words on asteroids with proper typography.
 **Acceptance Criteria:**
-- [ ] Text is clearly readable (minimum 24px font size)
-- [ ] High contrast between text and asteroid background
-- [ ] Text is centered on asteroid
-- [ ] Font choice is appropriate for children (clear, simple)
+- [x] Text is clearly readable (minimum 24px font size)
+- [x] High contrast between text and asteroid background
+- [x] Text is centered on asteroid
+- [x] Font choice is appropriate for children (clear, simple)
 
 **Estimated Time:** 2 hours
 

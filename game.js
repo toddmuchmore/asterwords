@@ -4,6 +4,197 @@
  */
 
 /**
+ * Asteroid class for the game asteroids
+ */
+class Asteroid {
+    constructor(x, y, text = 'A') {
+        this.x = x;
+        this.y = y;
+        this.text = text;
+        this.size = 40; // Base radius for asteroid
+        this.color = '#8B4513'; // Brown asteroid color
+        this.outlineColor = '#654321'; // Darker brown outline
+        this.textColor = '#FFFFFF'; // White text for contrast
+        this.speed = 50; // Pixels per second
+        this.targetX = 0; // Target position (center)
+        this.targetY = 0;
+        this.velocityX = 0;
+        this.velocityY = 0;
+        this.collisionRadius = this.size * 0.9;
+
+        // Generate random shape points for rocky appearance
+        this.shapePoints = this.generateShapePoints();
+    }
+
+    /**
+     * Generate random points for rocky asteroid shape
+     */
+    generateShapePoints() {
+        const points = [];
+        const numPoints = 8 + Math.floor(Math.random() * 4); // 8-12 points
+
+        for (let i = 0; i < numPoints; i++) {
+            const angle = (i / numPoints) * Math.PI * 2;
+            const radiusVariation = 0.7 + Math.random() * 0.6; // 70-130% of base size
+            const radius = this.size * radiusVariation;
+
+            points.push({
+                x: Math.cos(angle) * radius,
+                y: Math.sin(angle) * radius
+            });
+        }
+
+        return points;
+    }
+
+    /**
+     * Draw the asteroid
+     */
+    draw(ctx) {
+        ctx.save();
+
+        // Move to asteroid position
+        ctx.translate(this.x, this.y);
+
+        // Draw asteroid body (rocky shape)
+        ctx.beginPath();
+        if (this.shapePoints.length > 0) {
+            ctx.moveTo(this.shapePoints[0].x, this.shapePoints[0].y);
+            for (let i = 1; i < this.shapePoints.length; i++) {
+                ctx.lineTo(this.shapePoints[i].x, this.shapePoints[i].y);
+            }
+            ctx.closePath();
+        }
+
+        // Fill asteroid body
+        ctx.fillStyle = this.color;
+        ctx.fill();
+
+        // Draw outline for definition
+        ctx.strokeStyle = this.outlineColor;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Add some surface details
+        ctx.strokeStyle = this.outlineColor;
+        ctx.lineWidth = 1;
+        for (let i = 0; i < 3; i++) {
+            const angle = (i / 3) * Math.PI * 2;
+            const innerRadius = this.size * 0.3;
+            const outerRadius = this.size * 0.7;
+            ctx.beginPath();
+            ctx.moveTo(Math.cos(angle) * innerRadius, Math.sin(angle) * innerRadius);
+            ctx.lineTo(Math.cos(angle) * outerRadius, Math.sin(angle) * outerRadius);
+            ctx.stroke();
+        }
+
+        ctx.restore();
+    }
+
+    /**
+     * Draw text on asteroid
+     */
+    drawText(ctx) {
+        ctx.save();
+
+        // Move to asteroid position
+        ctx.translate(this.x, this.y);
+
+        // Draw text background circle for better readability
+        ctx.beginPath();
+        ctx.arc(0, 0, this.size * 0.6, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
+        ctx.fill();
+
+        // Draw text
+        ctx.fillStyle = this.textColor;
+        ctx.font = '24px Arial Black';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(this.text, 0, 0);
+
+        // Add text outline for better visibility
+        ctx.strokeStyle = '#000000';
+        ctx.lineWidth = 2;
+        ctx.strokeText(this.text, 0, 0);
+
+        ctx.restore();
+    }
+
+    /**
+     * Update asteroid movement
+     */
+    update(deltaTime) {
+        // Move toward target
+        this.x += this.velocityX * (deltaTime / 1000);
+        this.y += this.velocityY * (deltaTime / 1000);
+    }
+
+    /**
+     * Set movement target and calculate velocity
+     */
+    setTarget(targetX, targetY) {
+        this.targetX = targetX;
+        this.targetY = targetY;
+
+        // Calculate direction vector
+        const dx = targetX - this.x;
+        const dy = targetY - this.y;
+        const distance = Math.sqrt(dx * dx + dy * dy);
+
+        if (distance > 0) {
+            // Normalize and apply speed
+            this.velocityX = (dx / distance) * this.speed;
+            this.velocityY = (dy / distance) * this.speed;
+        }
+    }
+
+    /**
+     * Check if asteroid has reached center
+     */
+    hasReachedCenter() {
+        const dx = this.x - this.targetX;
+        const dy = this.y - this.targetY;
+        const distance = Math.sqrt(dx * dx + dy * dy);
+        return distance < this.size;
+    }
+
+    /**
+     * Get collision bounds
+     */
+    getCollisionBounds() {
+        return {
+            x: this.x,
+            y: this.y,
+            radius: this.collisionRadius
+        };
+    }
+
+    /**
+     * Check collision with point
+     */
+    collidesWith(x, y, radius = 0) {
+        const dx = this.x - x;
+        const dy = this.y - y;
+        const distance = Math.sqrt(dx * dx + dy * dy);
+        return distance <= (this.collisionRadius + radius);
+    }
+
+    /**
+     * Draw collision bounds for debugging
+     */
+    drawCollisionBounds(ctx) {
+        ctx.save();
+        ctx.strokeStyle = '#ff0000';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.collisionRadius, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+    }
+}
+
+/**
  * Ship class for the player's ship
  */
 class Ship {
@@ -204,7 +395,14 @@ class TypingAsteroids {
 
         // Game objects
         this.ship = null;
+        this.asteroids = [];
         this.showCollisionBounds = false; // Debug option
+
+        // Asteroid spawning
+        this.spawnRate = 2000; // Milliseconds between spawns
+        this.lastSpawnTime = 0;
+        this.spawningEnabled = true;
+        this.minSpawnDistance = 100; // Minimum distance between asteroids
 
         this.init();
     }
@@ -430,6 +628,18 @@ class TypingAsteroids {
                     console.log(`Rotation speed: ${newSpeed} rad/s`);
                 }
                 break;
+            case 'KeyA':
+                // Toggle asteroid spawning
+                this.toggleAsteroidSpawning();
+                break;
+            case 'KeyX':
+                // Clear all asteroids
+                this.clearAsteroids();
+                break;
+            case 'KeyZ':
+                // Spawn one asteroid manually
+                this.spawnAsteroid();
+                break;
             default:
                 // Only log alphanumeric keys for typing gameplay
                 if (event.key.match(/^[a-zA-Z0-9 ]$/)) {
@@ -519,6 +729,112 @@ class TypingAsteroids {
     }
 
     /**
+     * Spawn a new asteroid
+     */
+    spawnAsteroid() {
+        if (!this.spawningEnabled) return;
+
+        // Choose random edge to spawn from
+        const edge = Math.floor(Math.random() * 4); // 0=top, 1=right, 2=bottom, 3=left
+        let x, y;
+
+        switch (edge) {
+            case 0: // Top edge
+                x = Math.random() * this.displayWidth;
+                y = -50;
+                break;
+            case 1: // Right edge
+                x = this.displayWidth + 50;
+                y = Math.random() * this.displayHeight;
+                break;
+            case 2: // Bottom edge
+                x = Math.random() * this.displayWidth;
+                y = this.displayHeight + 50;
+                break;
+            case 3: // Left edge
+                x = -50;
+                y = Math.random() * this.displayHeight;
+                break;
+        }
+
+        // Check if too close to other asteroids
+        const tooClose = this.asteroids.some(asteroid => {
+            const dx = asteroid.x - x;
+            const dy = asteroid.y - y;
+            const distance = Math.sqrt(dx * dx + dy * dy);
+            return distance < this.minSpawnDistance;
+        });
+
+        if (tooClose) {
+            return; // Skip spawning this time
+        }
+
+        // Generate random text (single letter for now)
+        const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+        const randomText = letters[Math.floor(Math.random() * letters.length)];
+
+        // Create asteroid
+        const asteroid = new Asteroid(x, y, randomText);
+        asteroid.setTarget(this.displayWidth / 2, this.displayHeight / 2);
+
+        this.asteroids.push(asteroid);
+        console.log(`Spawned asteroid "${randomText}" at (${x.toFixed(0)}, ${y.toFixed(0)})`);
+    }
+
+    /**
+     * Update asteroid spawning
+     */
+    updateAsteroidSpawning(currentTime) {
+        if (this.spawningEnabled && currentTime - this.lastSpawnTime > this.spawnRate) {
+            this.spawnAsteroid();
+            this.lastSpawnTime = currentTime;
+        }
+    }
+
+    /**
+     * Update all asteroids
+     */
+    updateAsteroids(deltaTime) {
+        for (let i = this.asteroids.length - 1; i >= 0; i--) {
+            const asteroid = this.asteroids[i];
+            asteroid.update(deltaTime);
+
+            // Remove asteroids that have reached center or gone off screen
+            if (asteroid.hasReachedCenter() || this.isAsteroidOffScreen(asteroid)) {
+                console.log(`Removing asteroid "${asteroid.text}"`);
+                this.asteroids.splice(i, 1);
+            }
+        }
+    }
+
+    /**
+     * Check if asteroid is off screen
+     */
+    isAsteroidOffScreen(asteroid) {
+        const margin = 100;
+        return asteroid.x < -margin ||
+               asteroid.x > this.displayWidth + margin ||
+               asteroid.y < -margin ||
+               asteroid.y > this.displayHeight + margin;
+    }
+
+    /**
+     * Toggle asteroid spawning
+     */
+    toggleAsteroidSpawning() {
+        this.spawningEnabled = !this.spawningEnabled;
+        console.log(`Asteroid spawning: ${this.spawningEnabled ? 'ON' : 'OFF'}`);
+    }
+
+    /**
+     * Clear all asteroids
+     */
+    clearAsteroids() {
+        this.asteroids = [];
+        console.log('All asteroids cleared');
+    }
+
+    /**
      * Main game loop
      */
     gameLoop(currentTime = performance.now()) {
@@ -533,6 +849,7 @@ class TypingAsteroids {
         // Only update game logic when running
         if (this.gameRunning) {
             this.update(deltaTime);
+            this.updateAsteroidSpawning(currentTime);
         }
 
         // Always clear and render (so we can see pause state)
@@ -566,7 +883,8 @@ class TypingAsteroids {
             this.ship.update(deltaTime);
         }
 
-        // Other game logic will be implemented in future tasks
+        // Update asteroids
+        this.updateAsteroids(deltaTime);
     }
 
     /**
@@ -583,6 +901,17 @@ class TypingAsteroids {
     render() {
         // Draw stars background
         this.drawStars();
+
+        // Draw asteroids
+        this.asteroids.forEach(asteroid => {
+            asteroid.draw(this.ctx);
+            asteroid.drawText(this.ctx);
+
+            // Draw collision bounds if enabled
+            if (this.showCollisionBounds) {
+                asteroid.drawCollisionBounds(this.ctx);
+            }
+        });
 
         // Draw ship
         if (this.ship) {
@@ -605,7 +934,7 @@ class TypingAsteroids {
         );
 
         // Render control instructions
-        this.ctx.font = '12px Arial';
+        this.ctx.font = '11px Arial';
         this.ctx.fillStyle = '#aaa';
         this.ctx.fillText(
             'Dev Controls: ESC=Pause/Resume | F12=Toggle FPS | F5=Restart | ←→=Rotate | 1234=Point Direction',
@@ -613,7 +942,7 @@ class TypingAsteroids {
             this.displayHeight / 2 + 20
         );
         this.ctx.fillText(
-            'C=Collision Bounds | V=Verify Center | S=Toggle Speed',
+            'C=Collision Bounds | V=Verify Center | S=Toggle Speed | A=Toggle Spawning | X=Clear | Z=Spawn One',
             this.displayWidth / 2,
             this.displayHeight / 2 + 35
         );
@@ -664,6 +993,12 @@ class TypingAsteroids {
             this.ctx.fillText(`Rotating: ${this.ship.isRotating() ? 'Yes' : 'No'}`, 10, 165);
             this.ctx.fillText(`Speed: ${this.ship.rotationSpeed.toFixed(1)} rad/s`, 10, 185);
         }
+
+        // Asteroid info
+        this.ctx.fillStyle = '#00ffaa';
+        this.ctx.fillText(`Asteroids: ${this.asteroids.length}`, 10, 205);
+        this.ctx.fillText(`Spawning: ${this.spawningEnabled ? 'ON' : 'OFF'}`, 10, 225);
+        this.ctx.fillText(`Spawn Rate: ${this.spawnRate}ms`, 10, 245);
 
         this.ctx.restore();
     }
