@@ -326,52 +326,52 @@ This document breaks down the PRD into small, atomic tasks that can be implement
 ## 🖥️ Phase 8: User Interface
 
 ### TASK-024: Add score display
-- [ ] **Task Completed**
+- [x] **Task Completed**
 **Description:** Create UI element to show current score in top-left corner.
 **Acceptance Criteria:**
-- [ ] Score is clearly visible and readable
-- [ ] Updates in real-time as points are earned
-- [ ] Positioned in top-left corner as per PRD
-- [ ] Styling fits game theme
+- [x] Score is clearly visible and readable
+- [x] Updates in real-time as points are earned
+- [x] Positioned in top-left corner as per PRD
+- [x] Styling fits game theme
 
 **Estimated Time:** 1 hour
 
 ---
 
 ### TASK-025: Add lives display
-- [ ] **Task Completed**
+- [x] **Task Completed**
 **Description:** Show remaining lives in top-right corner.
 **Acceptance Criteria:**
-- [ ] Lives count is clearly visible
-- [ ] Updates immediately when lives are lost
-- [ ] Positioned in top-right corner as per PRD
-- [ ] Visual design indicates health/lives concept
+- [x] Lives count is clearly visible
+- [x] Updates immediately when lives are lost
+- [x] Positioned in top-right corner as per PRD
+- [x] Visual design indicates health/lives concept
 
 **Estimated Time:** 1 hour
 
 ---
 
 ### TASK-026: Add level indicator
-- [ ] **Task Completed**
+- [x] **Task Completed**
 **Description:** Display current level/difficulty in top-center of screen.
 **Acceptance Criteria:**
-- [ ] Level number is clearly displayed
-- [ ] Updates when level advances
-- [ ] Positioned in top-center as per PRD
-- [ ] May include difficulty indicator
+- [x] Level number is clearly displayed
+- [x] Updates when level advances
+- [x] Positioned in top-center as per PRD
+- [x] May include difficulty indicator
 
 **Estimated Time:** 1 hour
 
 ---
 
 ### TASK-027: Add typing input display
-- [ ] **Task Completed**
+- [x] **Task Completed**
 **Description:** Show current typed input at bottom of screen.
 **Acceptance Criteria:**
-- [ ] Current input buffer is visible to player
-- [ ] Updates in real-time as player types
-- [ ] Positioned at bottom of screen as per PRD
-- [ ] Clear, readable font appropriate for children
+- [x] Current input buffer is visible to player
+- [x] Updates in real-time as player types
+- [x] Positioned at bottom of screen as per PRD
+- [x] Clear, readable font appropriate for children
 
 **Estimated Time:** 1 hour
 

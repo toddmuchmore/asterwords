@@ -588,6 +588,16 @@ class TypingAsteroids {
         this.correctStrikes = 0;
         this.missedAsteroids = 0;
 
+        // Level system
+        this.currentLevel = 1;
+        this.pointsPerLevel = 100; // Points needed to advance to next level
+        this.lastLevelUpScore = 0; // Score at which last level up occurred
+
+        // Lives system
+        this.lives = 3; // Player starts with 3 lives
+        this.maxLives = 3; // Maximum lives for reference
+        this.gameOver = false; // Track game over state
+
         this.init();
     }
 
@@ -1048,8 +1058,17 @@ class TypingAsteroids {
 
         console.log(`📊 Missed asteroids: ${this.missedAsteroids} | Current accuracy: ${this.getAccuracy()}%`);
 
-        // TODO: Implement lives system in TASK-021
-        // For now, just log the event
+        // Decrease lives when asteroid reaches center
+        this.lives--;
+        console.log(`💔 Life lost! Lives remaining: ${this.lives}`);
+
+        // Check for game over
+        if (this.lives <= 0) {
+            this.handleGameOver();
+        }
+
+        // Show feedback for life lost
+        this.setInputFeedback('incorrect', `Life Lost! ${this.lives} remaining`, 1500);
     }
 
     /**
@@ -1089,7 +1108,48 @@ class TypingAsteroids {
         this.totalTyped = 0;
         this.correctStrikes = 0;
         this.missedAsteroids = 0;
+        this.currentLevel = 1;
+        this.lastLevelUpScore = 0;
         console.log('Game stats reset');
+    }
+
+    /**
+     * Check and handle level progression based on current score
+     */
+    checkLevelProgression() {
+        const targetScore = this.lastLevelUpScore + this.pointsPerLevel;
+
+        if (this.score >= targetScore) {
+            const previousLevel = this.currentLevel;
+            this.currentLevel++;
+            this.lastLevelUpScore = targetScore;
+
+            console.log(`🎉 LEVEL UP! Advanced from Level ${previousLevel} to Level ${this.currentLevel} at ${this.score} points`);
+
+            // Provide feedback to player
+            this.setInputFeedback('correct', `LEVEL UP! Now Level ${this.currentLevel}`, 2000);
+
+            // Adjust difficulty based on new level (basic implementation)
+            this.adjustDifficultyForLevel();
+
+            return true; // Level increased
+        }
+
+        return false; // No level change
+    }
+
+    /**
+     * Adjust game difficulty based on current level
+     */
+    adjustDifficultyForLevel() {
+        // Adjust spawn rate based on level (faster spawning at higher levels)
+        const baseSpawnRate = 2000; // Base spawn rate in milliseconds
+        const reductionPerLevel = 50; // Reduce spawn time by 50ms per level
+        const minSpawnRate = 800; // Minimum spawn rate (very fast)
+
+        this.spawnRate = Math.max(minSpawnRate, baseSpawnRate - (this.currentLevel - 1) * reductionPerLevel);
+
+        console.log(`🎯 Difficulty adjusted for Level ${this.currentLevel}: spawn rate = ${this.spawnRate}ms`);
     }
 
     /**
@@ -1282,6 +1342,9 @@ class TypingAsteroids {
 
         console.log(`🎯 Points awarded: ${pointsAwarded} | Total score: ${this.score} | Accuracy: ${this.getAccuracy()}%`);
 
+        // Check for level progression
+        const leveledUp = this.checkLevelProgression();
+
         // Remove asteroid from array
         const index = this.asteroids.indexOf(asteroid);
         if (index > -1) {
@@ -1292,14 +1355,16 @@ class TypingAsteroids {
         this.clearTarget();
         this.clearInputBuffer();
 
-        // Create detailed feedback message
-        const accuracy = this.getAccuracy();
-        let bonusText = '';
-        if (pointsAwarded > this.basePointsPerAsteroid) {
-            bonusText = ' BONUS!';
-        }
+        // Create detailed feedback message (skip if leveled up, as level up message takes priority)
+        if (!leveledUp) {
+            const accuracy = this.getAccuracy();
+            let bonusText = '';
+            if (pointsAwarded > this.basePointsPerAsteroid) {
+                bonusText = ' BONUS!';
+            }
 
-        this.setInputFeedback('correct', `+${pointsAwarded} points${bonusText} | Accuracy: ${accuracy}%`, 1500);
+            this.setInputFeedback('correct', `+${pointsAwarded} points${bonusText} | Accuracy: ${accuracy}%`, 1500);
+        }
     }
 
     /**
@@ -1694,10 +1759,88 @@ class TypingAsteroids {
         // Show input feedback
         this.drawInputFeedback();
 
+        // Draw score display (always visible)
+        this.drawScoreDisplay();
+
+        // Draw level indicator (always visible)
+        this.drawLevelDisplay();
+
+        // Draw lives display (always visible)
+        this.drawLivesDisplay();
+
         // Draw FPS counter if enabled
         if (this.showFPS) {
             this.drawFPS();
         }
+    }
+
+    /**
+     * Draw level indicator in top-center of screen
+     */
+    drawLevelDisplay() {
+        this.ctx.save();
+
+        // Position in top-center with padding
+        const padding = 20;
+        const centerX = this.displayWidth / 2;
+        const y = padding;
+
+        // Calculate difficulty descriptor based on level
+        let difficultyText = '';
+        if (this.currentLevel <= 3) {
+            difficultyText = 'BEGINNER';
+        } else if (this.currentLevel <= 6) {
+            difficultyText = 'NOVICE';
+        } else if (this.currentLevel <= 10) {
+            difficultyText = 'INTERMEDIATE';
+        } else if (this.currentLevel <= 15) {
+            difficultyText = 'ADVANCED';
+        } else {
+            difficultyText = 'EXPERT';
+        }
+
+        // Background styling for better readability
+        const backgroundWidth = 200;
+        const backgroundHeight = 70;
+        const backgroundX = centerX - backgroundWidth / 2;
+
+        // Draw semi-transparent background with space theme
+        this.ctx.fillStyle = 'rgba(0, 20, 50, 0.9)'; // Dark blue-black with transparency
+        this.ctx.fillRect(backgroundX, y - 5, backgroundWidth, backgroundHeight);
+
+        // Draw border with animated glow effect
+        const glowIntensity = Math.sin(Date.now() * 0.002) * 0.3 + 0.7; // Pulsing glow
+        this.ctx.strokeStyle = `rgba(0, 170, 255, ${glowIntensity})`; // Cyan border with varying opacity
+        this.ctx.lineWidth = 2;
+        this.ctx.shadowColor = '#00aaff';
+        this.ctx.shadowBlur = 8 * glowIntensity;
+        this.ctx.strokeRect(backgroundX, y - 5, backgroundWidth, backgroundHeight);
+
+        // Reset shadow for text
+        this.ctx.shadowBlur = 0;
+
+        // Draw "LEVEL" label
+        this.ctx.font = 'bold 16px Arial';
+        this.ctx.fillStyle = '#ffffff'; // White text
+        this.ctx.textAlign = 'center';
+        this.ctx.textBaseline = 'top';
+        this.ctx.fillText('LEVEL', centerX, y);
+
+        // Draw level number with larger font and glow
+        this.ctx.font = 'bold 28px Arial';
+        this.ctx.fillStyle = '#00ffff'; // Bright cyan for level number
+        this.ctx.shadowColor = '#00ffff';
+        this.ctx.shadowBlur = 4;
+        this.ctx.fillText(this.currentLevel.toString(), centerX, y + 20);
+
+        // Draw difficulty indicator
+        this.ctx.font = 'bold 12px Arial';
+        this.ctx.fillStyle = '#ffaa00'; // Orange for difficulty
+        this.ctx.shadowColor = '#ffaa00';
+        this.ctx.shadowBlur = 2;
+        this.ctx.fillText(difficultyText, centerX, y + 52);
+
+        this.ctx.restore();
     }
 
     /**
@@ -1745,15 +1888,133 @@ class TypingAsteroids {
         this.ctx.fillText(`Accuracy: ${this.getAccuracy()}%`, 10, 325);
         this.ctx.fillText(`Hits: ${this.correctStrikes} | Missed: ${this.missedAsteroids}`, 10, 345);
 
+        // Level info
+        this.ctx.fillStyle = '#00ddff';
+        this.ctx.fillText(`Level: ${this.currentLevel}`, 10, 365);
+        this.ctx.fillText(`Next Level: ${this.lastLevelUpScore + this.pointsPerLevel} pts`, 10, 385);
+        this.ctx.fillText(`Progress: ${this.score - this.lastLevelUpScore}/${this.pointsPerLevel}`, 10, 405);
+
         // Input info
         this.ctx.fillStyle = '#ff00ff';
-        this.ctx.fillText(`Input Buffer: "${this.inputBuffer}"`, 10, 365);
-        this.ctx.fillText(`Feedback: ${this.inputFeedback.type}`, 10, 385);
+        this.ctx.fillText(`Input Buffer: "${this.inputBuffer}"`, 10, 425);
+        this.ctx.fillText(`Feedback: ${this.inputFeedback.type}`, 10, 445);
 
         // Targeting info
         this.ctx.fillStyle = '#00ffff';
-        this.ctx.fillText(`Target: ${this.targetedAsteroid ? this.targetedAsteroid.text : 'None'}`, 10, 405);
-        this.ctx.fillText(`Matches: ${this.matchingAsteroids.length}`, 10, 425);
+        this.ctx.fillText(`Target: ${this.targetedAsteroid ? this.targetedAsteroid.text : 'None'}`, 10, 465);
+        this.ctx.fillText(`Matches: ${this.matchingAsteroids.length}`, 10, 485);
+
+        this.ctx.restore();
+    }
+
+    /**
+     * Draw score display in top-left corner
+     */
+    drawScoreDisplay() {
+        this.ctx.save();
+
+        // Position in top-left corner with padding
+        const padding = 20;
+        const x = padding;
+        const y = padding;
+
+        // Background styling for better readability
+        const backgroundWidth = 160;
+        const backgroundHeight = 60;
+
+        // Draw semi-transparent background
+        this.ctx.fillStyle = 'rgba(0, 0, 50, 0.8)'; // Dark blue with transparency
+        this.ctx.fillRect(x - 10, y - 5, backgroundWidth, backgroundHeight);
+
+        // Draw border with space theme glow effect
+        this.ctx.strokeStyle = '#00aaff'; // Cyan border
+        this.ctx.lineWidth = 2;
+        this.ctx.shadowColor = '#00aaff';
+        this.ctx.shadowBlur = 5;
+        this.ctx.strokeRect(x - 10, y - 5, backgroundWidth, backgroundHeight);
+
+        // Reset shadow for text
+        this.ctx.shadowBlur = 0;
+
+        // Draw "SCORE" label
+        this.ctx.font = 'bold 16px Arial';
+        this.ctx.fillStyle = '#ffffff'; // White text
+        this.ctx.textAlign = 'left';
+        this.ctx.textBaseline = 'top';
+        this.ctx.fillText('SCORE:', x, y);
+
+        // Draw actual score value with larger font
+        this.ctx.font = 'bold 24px Arial';
+        this.ctx.fillStyle = '#00ff00'; // Bright green for score value
+        this.ctx.fillText(this.score.toString(), x, y + 22);
+
+        // Add subtle glow effect to score number
+        this.ctx.shadowColor = '#00ff00';
+        this.ctx.shadowBlur = 3;
+        this.ctx.fillText(this.score.toString(), x, y + 22);
+
+        this.ctx.restore();
+    }
+
+    /**
+     * Draw lives display in top-right corner
+     */
+    drawLivesDisplay() {
+        this.ctx.save();
+
+        // Position in top-right corner with padding
+        const padding = 20;
+        const x = this.displayWidth - padding - 140; // Adjust for width of display
+        const y = padding;
+
+        // Background styling for better readability
+        const backgroundWidth = 140;
+        const backgroundHeight = 60;
+
+        // Draw semi-transparent background
+        this.ctx.fillStyle = 'rgba(50, 0, 0, 0.8)'; // Dark red with transparency
+        this.ctx.fillRect(x - 10, y - 5, backgroundWidth, backgroundHeight);
+
+        // Draw border with space theme glow effect
+        this.ctx.strokeStyle = '#ff4444'; // Red border
+        this.ctx.lineWidth = 2;
+        this.ctx.shadowColor = '#ff4444';
+        this.ctx.shadowBlur = 5;
+        this.ctx.strokeRect(x - 10, y - 5, backgroundWidth, backgroundHeight);
+
+        // Reset shadow for text
+        this.ctx.shadowBlur = 0;
+
+        // Draw "LIVES" label
+        this.ctx.font = 'bold 16px Arial';
+        this.ctx.fillStyle = '#ffffff'; // White text
+        this.ctx.textAlign = 'left';
+        this.ctx.textBaseline = 'top';
+        this.ctx.fillText('LIVES:', x, y);
+
+        // Draw lives using heart symbols or ship icons
+        this.ctx.font = 'bold 20px Arial';
+        this.ctx.fillStyle = '#ff0000'; // Red for hearts
+        this.ctx.textAlign = 'left';
+
+        const heartSpacing = 22;
+        for (let i = 0; i < this.maxLives; i++) {
+            const heartX = x + (i * heartSpacing);
+            const heartY = y + 25;
+
+            if (i < this.lives) {
+                // Full heart for remaining lives
+                this.ctx.fillStyle = '#ff0000';
+                this.ctx.shadowColor = '#ff0000';
+                this.ctx.shadowBlur = 3;
+                this.ctx.fillText('♥', heartX, heartY);
+            } else {
+                // Empty heart for lost lives
+                this.ctx.fillStyle = '#444444';
+                this.ctx.shadowBlur = 0;
+                this.ctx.fillText('♡', heartX, heartY);
+            }
+        }
 
         this.ctx.restore();
     }
