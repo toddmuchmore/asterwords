@@ -149,39 +149,39 @@ This document breaks down the PRD into small, atomic tasks that can be implement
 ## ⌨️ Phase 4: Input System
 
 ### TASK-011: Implement keyboard input capture
-- [ ] **Task Completed**
+- [x] **Task Completed**
 **Description:** Set up keyboard event handling for all alphanumeric keys.
 **Acceptance Criteria:**
-- [ ] Captures all letter keys (a-z, A-Z)
-- [ ] Captures number keys (0-9) for future use
-- [ ] Prevents default browser behavior for game keys
-- [ ] Input works across all target browsers
+- [x] Captures all letter keys (a-z, A-Z)
+- [x] Captures number keys (0-9) for future use
+- [x] Prevents default browser behavior for game keys
+- [x] Input works across all target browsers
 
 **Estimated Time:** 1 hour
 
 ---
 
 ### TASK-012: Create input buffer system
-- [ ] **Task Completed**
+- [x] **Task Completed**
 **Description:** Implement system to accumulate typed characters and match against asteroids.
 **Acceptance Criteria:**
-- [ ] Typed characters are stored in buffer
-- [ ] Buffer can be cleared/reset
-- [ ] Buffer displays current input to player
-- [ ] Buffer handles rapid typing without loss
+- [x] Typed characters are stored in buffer
+- [x] Buffer can be cleared/reset
+- [x] Buffer displays current input to player
+- [x] Buffer handles rapid typing without loss
 
 **Estimated Time:** 2 hours
 
 ---
 
 ### TASK-013: Add input validation and feedback
-- [ ] **Task Completed**
+- [x] **Task Completed**
 **Description:** Validate typed input against available asteroids and provide immediate feedback.
 **Acceptance Criteria:**
-- [ ] Correct keystrokes provide positive visual feedback
-- [ ] Incorrect keystrokes provide clear error indication
-- [ ] Case sensitivity matches asteroid text exactly
-- [ ] Feedback is immediate (< 50ms response time)
+- [x] Correct keystrokes provide positive visual feedback
+- [x] Incorrect keystrokes provide clear error indication
+- [x] Case sensitivity matches asteroid text exactly
+- [x] Feedback is immediate (< 50ms response time)
 
 **Estimated Time:** 2 hours
 

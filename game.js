@@ -404,6 +404,15 @@ class TypingAsteroids {
         this.spawningEnabled = true;
         this.minSpawnDistance = 100; // Minimum distance between asteroids
 
+        // Input system
+        this.inputBuffer = '';
+        this.lastInputTime = 0;
+        this.inputFeedback = {
+            type: 'none', // 'correct', 'incorrect', 'none'
+            message: '',
+            displayTime: 0
+        };
+
         this.init();
     }
 
@@ -555,6 +564,12 @@ class TypingAsteroids {
             event.preventDefault();
         }
 
+        // Handle typing input for gameplay
+        if (this.isTypingKey(event)) {
+            this.handleTypingInput(event);
+            return;
+        }
+
         // Game loop control keys for testing (using non-typing keys)
         switch (event.code) {
             case 'Escape':
@@ -639,6 +654,10 @@ class TypingAsteroids {
             case 'KeyZ':
                 // Spawn one asteroid manually
                 this.spawnAsteroid();
+                break;
+            case 'Backspace':
+                // Clear input buffer
+                this.clearInputBuffer();
                 break;
             default:
                 // Only log alphanumeric keys for typing gameplay
@@ -835,6 +854,158 @@ class TypingAsteroids {
     }
 
     /**
+     * Check if a key event is a typing key
+     */
+    isTypingKey(event) {
+        // Check for letter keys (a-z, A-Z)
+        if (event.code.startsWith('Key') && event.code.length === 4) {
+            return true;
+        }
+
+        // Check for number keys (0-9)
+        if (event.code.startsWith('Digit') && event.code.length === 6) {
+            return true;
+        }
+
+        // Check for space
+        if (event.code === 'Space') {
+            return true;
+        }
+
+        return false;
+    }
+
+    /**
+     * Handle typing input for gameplay
+     */
+    handleTypingInput(event) {
+        const char = event.key;
+        const currentTime = performance.now();
+
+        // Prevent default for space to avoid page scrolling
+        if (event.code === 'Space') {
+            event.preventDefault();
+        }
+
+        // Add character to input buffer
+        this.addToInputBuffer(char, currentTime);
+
+        console.log(`Typed: "${char}" | Buffer: "${this.inputBuffer}"`);
+    }
+
+    /**
+     * Add character to input buffer
+     */
+    addToInputBuffer(char, currentTime) {
+        // Add character to buffer
+        this.inputBuffer += char;
+        this.lastInputTime = currentTime;
+
+        // Validate input against asteroids
+        this.validateInput();
+    }
+
+    /**
+     * Clear input buffer
+     */
+    clearInputBuffer() {
+        this.inputBuffer = '';
+        this.clearInputFeedback();
+        console.log('Input buffer cleared');
+    }
+
+    /**
+     * Validate current input against asteroids
+     */
+    validateInput() {
+        if (this.inputBuffer.length === 0) {
+            this.clearInputFeedback();
+            return;
+        }
+
+        // Find asteroids that match current input
+        const matchingAsteroids = this.findMatchingAsteroids(this.inputBuffer);
+
+        if (matchingAsteroids.length > 0) {
+            // Check for exact matches first
+            const exactMatches = matchingAsteroids.filter(asteroid =>
+                asteroid.text.toLowerCase() === this.inputBuffer.toLowerCase()
+            );
+
+            if (exactMatches.length > 0) {
+                // Exact match found - handle destruction
+                this.handleAsteroidDestruction(exactMatches[0]);
+                return;
+            }
+
+            // Partial match found
+            this.setInputFeedback('correct', `Targeting: ${matchingAsteroids[0].text}`);
+        } else {
+            // No matches found
+            this.setInputFeedback('incorrect', 'No target found');
+        }
+    }
+
+    /**
+     * Find asteroids that start with the current input
+     */
+    findMatchingAsteroids(input) {
+        return this.asteroids.filter(asteroid =>
+            asteroid.text.toLowerCase().startsWith(input.toLowerCase())
+        );
+    }
+
+    /**
+     * Handle asteroid destruction
+     */
+    handleAsteroidDestruction(asteroid) {
+        console.log(`Destroying asteroid: ${asteroid.text}`);
+
+        // Remove asteroid from array
+        const index = this.asteroids.indexOf(asteroid);
+        if (index > -1) {
+            this.asteroids.splice(index, 1);
+        }
+
+        // Clear input buffer
+        this.clearInputBuffer();
+
+        // Set success feedback
+        this.setInputFeedback('correct', `Destroyed: ${asteroid.text}!`, 1000);
+    }
+
+    /**
+     * Set input feedback
+     */
+    setInputFeedback(type, message, duration = 500) {
+        this.inputFeedback = {
+            type: type,
+            message: message,
+            displayTime: performance.now() + duration
+        };
+    }
+
+    /**
+     * Clear input feedback
+     */
+    clearInputFeedback() {
+        this.inputFeedback = {
+            type: 'none',
+            message: '',
+            displayTime: 0
+        };
+    }
+
+    /**
+     * Update input feedback
+     */
+    updateInputFeedback(currentTime) {
+        if (this.inputFeedback.displayTime > 0 && currentTime > this.inputFeedback.displayTime) {
+            this.clearInputFeedback();
+        }
+    }
+
+    /**
      * Main game loop
      */
     gameLoop(currentTime = performance.now()) {
@@ -851,6 +1022,9 @@ class TypingAsteroids {
             this.update(deltaTime);
             this.updateAsteroidSpawning(currentTime);
         }
+
+        // Always update input feedback (even when paused)
+        this.updateInputFeedback(currentTime);
 
         // Always clear and render (so we can see pause state)
         this.clear();
@@ -928,7 +1102,7 @@ class TypingAsteroids {
         this.ctx.font = '24px Arial';
         this.ctx.textAlign = 'center';
         this.ctx.fillText(
-            'Typing Asteroids - Ready to Play!',
+            'Typing Asteroids - Type letters to destroy asteroids!',
             this.displayWidth / 2,
             this.displayHeight / 2 - 80
         );
@@ -942,7 +1116,7 @@ class TypingAsteroids {
             this.displayHeight / 2 + 20
         );
         this.ctx.fillText(
-            'C=Collision Bounds | V=Verify Center | S=Toggle Speed | A=Toggle Spawning | X=Clear | Z=Spawn One',
+            'C=Collision | V=Verify | S=Speed | A=Spawning | X=Clear | Z=Spawn | Backspace=Clear Input',
             this.displayWidth / 2,
             this.displayHeight / 2 + 35
         );
@@ -956,6 +1130,12 @@ class TypingAsteroids {
             this.displayWidth / 2,
             this.displayHeight / 2 + 50
         );
+
+        // Show input buffer
+        this.drawInputDisplay();
+
+        // Show input feedback
+        this.drawInputFeedback();
 
         // Draw FPS counter if enabled
         if (this.showFPS) {
@@ -999,6 +1179,83 @@ class TypingAsteroids {
         this.ctx.fillText(`Asteroids: ${this.asteroids.length}`, 10, 205);
         this.ctx.fillText(`Spawning: ${this.spawningEnabled ? 'ON' : 'OFF'}`, 10, 225);
         this.ctx.fillText(`Spawn Rate: ${this.spawnRate}ms`, 10, 245);
+
+        // Input info
+        this.ctx.fillStyle = '#ff00ff';
+        this.ctx.fillText(`Input Buffer: "${this.inputBuffer}"`, 10, 265);
+        this.ctx.fillText(`Feedback: ${this.inputFeedback.type}`, 10, 285);
+
+        this.ctx.restore();
+    }
+
+    /**
+     * Draw input buffer display
+     */
+    drawInputDisplay() {
+        // Draw input buffer at bottom of screen
+        this.ctx.save();
+        this.ctx.font = '28px Arial Black';
+        this.ctx.textAlign = 'center';
+        this.ctx.textBaseline = 'middle';
+
+        // Draw background rectangle
+        const textWidth = Math.max(this.ctx.measureText(this.inputBuffer || 'Type here...').width + 20, 200);
+        const boxHeight = 40;
+        const boxX = this.displayWidth / 2 - textWidth / 2;
+        const boxY = this.displayHeight - 80;
+
+        this.ctx.fillStyle = 'rgba(0, 0, 0, 0.8)';
+        this.ctx.fillRect(boxX, boxY, textWidth, boxHeight);
+
+        this.ctx.strokeStyle = '#ffffff';
+        this.ctx.lineWidth = 2;
+        this.ctx.strokeRect(boxX, boxY, textWidth, boxHeight);
+
+        // Draw input text
+        this.ctx.fillStyle = '#ffffff';
+        this.ctx.fillText(
+            this.inputBuffer || 'Type here...',
+            this.displayWidth / 2,
+            boxY + boxHeight / 2
+        );
+
+        // Draw label
+        this.ctx.font = '14px Arial';
+        this.ctx.fillStyle = '#aaa';
+        this.ctx.fillText(
+            'Current Input:',
+            this.displayWidth / 2,
+            boxY - 10
+        );
+
+        this.ctx.restore();
+    }
+
+    /**
+     * Draw input feedback messages
+     */
+    drawInputFeedback() {
+        if (this.inputFeedback.type === 'none' || !this.inputFeedback.message) {
+            return;
+        }
+
+        this.ctx.save();
+        this.ctx.font = '20px Arial Bold';
+        this.ctx.textAlign = 'center';
+
+        // Set color based on feedback type
+        if (this.inputFeedback.type === 'correct') {
+            this.ctx.fillStyle = '#00ff00'; // Green for correct
+        } else if (this.inputFeedback.type === 'incorrect') {
+            this.ctx.fillStyle = '#ff0000'; // Red for incorrect
+        }
+
+        // Draw feedback message
+        this.ctx.fillText(
+            this.inputFeedback.message,
+            this.displayWidth / 2,
+            this.displayHeight - 120
+        );
 
         this.ctx.restore();
     }
