@@ -460,13 +460,13 @@ This document breaks down the PRD into small, atomic tasks that can be implement
 ---
 
 ### TASK-034: Add accessibility features
-- [ ] **Task Completed**
+- [-] **Task Completed**
 **Description:** Ensure game meets accessibility requirements from PRD.
 **Acceptance Criteria:**
-- [ ] High contrast ratios for text visibility
-- [ ] Keyboard-only navigation support
-- [ ] Clear focus indicators
-- [ ] Text scaling support
+- [-] High contrast ratios for text visibility
+- [-] Keyboard-only navigation support
+- [-] Clear focus indicators
+- [-] Text scaling support
 
 **Estimated Time:** 2 hours
 
