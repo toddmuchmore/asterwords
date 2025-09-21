@@ -473,13 +473,13 @@ This document breaks down the PRD into small, atomic tasks that can be implement
 ---
 
 ### TASK-035: Optimize performance
-- [ ] **Task Completed**
+- [x] **Task Completed**
 **Description:** Profile and optimize game performance for target hardware.
 **Acceptance Criteria:**
-- [ ] Maintains 60 FPS on typical school computers
-- [ ] Memory usage stays under 100MB
-- [ ] Load time under 3 seconds
-- [ ] No memory leaks during extended play
+- [x] Maintains 60 FPS on typical school computers
+- [x] Memory usage stays under 100MB
+- [x] Load time under 3 seconds
+- [x] No memory leaks during extended play
 
 **Estimated Time:** 3 hours
 
