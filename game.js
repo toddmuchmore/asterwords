@@ -611,6 +611,12 @@ class TypingAsteroids {
         this.maxLives = 3; // Maximum lives for reference
         this.gameOver = false; // Track game over state
 
+        // High score system
+        this.highScores = [];
+        this.maxHighScores = 10; // Store top 10 scores
+        this.highScoreKey = 'asterwords-high-scores'; // localStorage key
+        this.isNewHighScore = false; // Track if current game achieved high score
+
         this.init();
     }
 
@@ -636,6 +642,7 @@ class TypingAsteroids {
 
         this.setupCanvas();
         this.setupEventListeners();
+        this.loadHighScores();
 
         console.log('Typing Asteroids initialized successfully');
     }
@@ -979,6 +986,7 @@ class TypingAsteroids {
         this.currentLevel = 1;
         this.gameOver = false;
         this.lastLevelUpScore = 0;
+        this.isNewHighScore = false;
 
         // Reset input and targeting
         this.inputBuffer = '';
@@ -1010,6 +1018,14 @@ class TypingAsteroids {
         this.gameOver = true;
         console.log('Game Over! Final score:', this.score, 'Level reached:', this.currentLevel);
 
+        // Check if this is a high score and save it
+        const accuracy = this.getAccuracy();
+        this.isNewHighScore = this.isHighScore(this.score);
+        if (this.isNewHighScore) {
+            const rank = this.addHighScore(this.score, this.currentLevel, accuracy);
+            console.log(`🏆 NEW HIGH SCORE! Rank #${rank}`);
+        }
+
         // Stop spawning new asteroids
         this.spawningEnabled = false;
 
@@ -1033,6 +1049,74 @@ class TypingAsteroids {
             this.spawnAsteroid();
             console.log(`🚀 Game restarted with 2 asteroids. Total asteroids: ${this.asteroids.length}`);
         }, 500);
+    }
+
+    /**
+     * Load high scores from localStorage
+     */
+    loadHighScores() {
+        try {
+            const saved = localStorage.getItem(this.highScoreKey);
+            if (saved) {
+                this.highScores = JSON.parse(saved);
+                console.log('High scores loaded:', this.highScores.length, 'entries');
+            } else {
+                this.highScores = [];
+                console.log('No saved high scores found');
+            }
+        } catch (error) {
+            console.warn('Failed to load high scores:', error);
+            this.highScores = [];
+        }
+    }
+
+    /**
+     * Save high scores to localStorage
+     */
+    saveHighScores() {
+        try {
+            localStorage.setItem(this.highScoreKey, JSON.stringify(this.highScores));
+            console.log('High scores saved:', this.highScores.length, 'entries');
+        } catch (error) {
+            console.warn('Failed to save high scores:', error);
+        }
+    }
+
+    /**
+     * Add a new high score
+     */
+    addHighScore(score, level, accuracy) {
+        const newScore = {
+            score: score,
+            level: level,
+            accuracy: accuracy,
+            date: new Date().toISOString().split('T')[0] // YYYY-MM-DD format
+        };
+
+        // Add to array
+        this.highScores.push(newScore);
+
+        // Sort by score (descending)
+        this.highScores.sort((a, b) => b.score - a.score);
+
+        // Keep only top scores
+        if (this.highScores.length > this.maxHighScores) {
+            this.highScores = this.highScores.slice(0, this.maxHighScores);
+        }
+
+        // Save to localStorage
+        this.saveHighScores();
+
+        console.log('New high score added:', newScore);
+        return this.highScores.findIndex(s => s === newScore) + 1; // Return rank
+    }
+
+    /**
+     * Check if current score qualifies as high score
+     */
+    isHighScore(score) {
+        return this.highScores.length < this.maxHighScores ||
+               score > this.highScores[this.highScores.length - 1].score;
     }
 
     /**
@@ -2047,14 +2131,88 @@ class TypingAsteroids {
             );
         }
 
+        // Check if this was a new high score
+        if (this.isNewHighScore) {
+            this.ctx.font = 'bold 20px Arial';
+            this.ctx.fillStyle = '#ffd700';
+            this.ctx.fillText(
+                '🏆 NEW HIGH SCORE! 🏆',
+                this.displayWidth / 2,
+                this.displayHeight / 2 + 80
+            );
+        }
+
+        // Show high scores if available
+        if (this.highScores.length > 0) {
+            this.drawHighScoresList();
+        }
+
         // Restart instructions
-        this.ctx.font = 'bold 24px Arial';
+        this.ctx.font = 'bold 20px Arial';
         this.ctx.fillStyle = '#00ff00';
+        const restartY = this.highScores.length > 0 ? this.displayHeight - 30 : this.displayHeight / 2 + 120;
         this.ctx.fillText(
             'Press SPACEBAR or CLICK to Play Again!',
             this.displayWidth / 2,
-            this.displayHeight / 2 + 90
+            restartY
         );
+
+        this.ctx.restore();
+    }
+
+    /**
+     * Draw high scores list on game over screen
+     */
+    drawHighScoresList() {
+        this.ctx.save();
+
+        // Position high scores list on the right side
+        const startX = this.displayWidth * 0.7;
+        const startY = this.displayHeight / 2 - 60;
+        const lineHeight = 27;
+
+        // Header
+        this.ctx.font = 'bold 18px Arial';
+        this.ctx.fillStyle = '#ffff00';
+        this.ctx.textAlign = 'left';
+        this.ctx.fillText('HIGH SCORES', startX, startY);
+
+        // Display top 5 scores to save space
+        const displayCount = Math.min(5, this.highScores.length);
+        for (let i = 0; i < displayCount; i++) {
+            const score = this.highScores[i];
+            const y = startY + (i + 1) * lineHeight;
+
+            // Rank number
+            this.ctx.font = '14px Arial';
+            this.ctx.fillStyle = '#ffffff';
+            this.ctx.fillText(`${i + 1}.`, startX, y);
+
+            // Score
+            this.ctx.fillStyle = '#00ffff';
+            this.ctx.fillText(`${score.score}`, startX + 25, y);
+
+            // Level and accuracy
+            this.ctx.fillStyle = '#aaaaaa';
+            this.ctx.font = '12px Arial';
+            this.ctx.fillText(`L${score.level} (${score.accuracy}%)`, startX + 25, y + 12);
+        }
+
+        // If current score is a high score, highlight it
+        if (this.isNewHighScore) {
+            const currentRank = this.highScores.findIndex(s =>
+                s.score === this.score &&
+                s.level === this.currentLevel &&
+                s.accuracy === this.getAccuracy()
+            );
+
+            if (currentRank >= 0 && currentRank < displayCount) {
+                const highlightY = startY + (currentRank + 1) * lineHeight;
+                this.ctx.strokeStyle = '#ffd700';
+                this.ctx.lineWidth = 2;
+                this.ctx.strokeRect(startX - 5, highlightY - 8, 110, 27);
+            }
+        }
 
         this.ctx.restore();
     }

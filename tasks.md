@@ -419,13 +419,13 @@ This document breaks down the PRD into small, atomic tasks that can be implement
 ---
 
 ### TASK-031: Add high score tracking
-- [ ] **Task Completed**
+- [x] **Task Completed**
 **Description:** Store and display high scores using localStorage.
 **Acceptance Criteria:**
-- [ ] High scores persist between sessions
-- [ ] Top 5-10 scores are stored
-- [ ] High scores displayed on game over screen
-- [ ] Scores include level reached and accuracy if possible
+- [x] High scores persist between sessions
+- [x] Top 5-10 scores are stored
+- [x] High scores displayed on game over screen
+- [x] Scores include level reached and accuracy if possible
 
 **Estimated Time:** 2 hours
 
