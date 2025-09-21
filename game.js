@@ -4,6 +4,109 @@
  */
 
 /**
+ * Projectile class - represents laser shots fired from the ship
+ */
+class Projectile {
+    constructor(x, y, targetX, targetY, speed = 600) {
+        this.x = x;
+        this.y = y;
+        this.speed = speed; // pixels per second
+        this.size = 3; // radius
+        this.color = '#00ffff'; // Cyan laser color
+        this.trailColor = '#0088ff';
+
+        // Calculate direction toward target
+        const dx = targetX - x;
+        const dy = targetY - y;
+        const distance = Math.sqrt(dx * dx + dy * dy);
+
+        // Normalize direction vector
+        this.vx = (dx / distance) * this.speed;
+        this.vy = (dy / distance) * this.speed;
+
+        // Store target for reference
+        this.targetX = targetX;
+        this.targetY = targetY;
+
+        // Track lifetime
+        this.lifetime = 0;
+        this.maxLifetime = 3000; // 3 seconds max
+
+        console.log(`🚀 Projectile created at (${x.toFixed(0)}, ${y.toFixed(0)}) targeting (${targetX.toFixed(0)}, ${targetY.toFixed(0)})`);
+    }
+
+    /**
+     * Update projectile position
+     */
+    update(deltaTime) {
+        const deltaSeconds = deltaTime / 1000;
+
+        // Move projectile
+        this.x += this.vx * deltaSeconds;
+        this.y += this.vy * deltaSeconds;
+
+        // Update lifetime
+        this.lifetime += deltaTime;
+
+        // Check if projectile should be removed (off-screen or expired)
+        return this.lifetime < this.maxLifetime;
+    }
+
+    /**
+     * Draw projectile
+     */
+    draw(ctx) {
+        ctx.save();
+
+        // Draw projectile trail (elongated in direction of movement)
+        const trailLength = 15;
+        const angle = Math.atan2(this.vy, this.vx);
+
+        ctx.translate(this.x, this.y);
+        ctx.rotate(angle);
+
+        // Draw trail
+        const gradient = ctx.createLinearGradient(-trailLength, 0, 0, 0);
+        gradient.addColorStop(0, 'transparent');
+        gradient.addColorStop(1, this.trailColor);
+
+        ctx.strokeStyle = gradient;
+        ctx.lineWidth = this.size * 2;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-trailLength, 0);
+        ctx.lineTo(0, 0);
+        ctx.stroke();
+
+        // Draw projectile core
+        ctx.beginPath();
+        ctx.arc(0, 0, this.size, 0, Math.PI * 2);
+        ctx.fillStyle = this.color;
+        ctx.fill();
+
+        // Add bright glow effect
+        ctx.shadowColor = this.color;
+        ctx.shadowBlur = 10;
+        ctx.fill();
+
+        ctx.restore();
+    }
+
+    /**
+     * Get collision bounds for projectile
+     */
+    getCollisionBounds() {
+        return {
+            x: this.x - this.size,
+            y: this.y - this.size,
+            width: this.size * 2,
+            height: this.size * 2,
+            radius: this.size
+        };
+    }
+}
+
+/**
  * Asteroid class for the game asteroids
  */
 class Asteroid {
@@ -398,6 +501,7 @@ class TypingAsteroids {
         // Game objects
         this.ship = null;
         this.asteroids = [];
+        this.projectiles = [];
         this.showCollisionBounds = false; // Debug option
 
         // Asteroid spawning
@@ -847,12 +951,29 @@ class TypingAsteroids {
             const asteroid = this.asteroids[i];
             asteroid.update(deltaTime);
 
-            // Remove asteroids that have reached center or gone off screen
-            if (asteroid.hasReachedCenter() || this.isAsteroidOffScreen(asteroid)) {
-                console.log(`Removing asteroid "${asteroid.text}"`);
+            // Check if asteroid reached center (collision with ship/center)
+            if (asteroid.hasReachedCenter()) {
+                console.log(`💀 Asteroid "${asteroid.text}" reached center!`);
+                this.handleAsteroidReachCenter(asteroid);
+                this.asteroids.splice(i, 1);
+                continue;
+            }
+
+            // Remove asteroids that have gone off screen
+            if (this.isAsteroidOffScreen(asteroid)) {
+                console.log(`🌌 Asteroid "${asteroid.text}" went off-screen`);
                 this.asteroids.splice(i, 1);
             }
         }
+    }
+
+    /**
+     * Handle asteroid reaching center (player loses life)
+     */
+    handleAsteroidReachCenter(asteroid) {
+        console.log(`💥 Asteroid "${asteroid.text}" hit the center! (Lives system not implemented yet)`);
+        // TODO: Implement lives system in Phase 7
+        // For now, just log the event
     }
 
     /**
@@ -879,7 +1000,8 @@ class TypingAsteroids {
      */
     clearAsteroids() {
         this.asteroids = [];
-        console.log('All asteroids cleared');
+        this.projectiles = [];
+        console.log('All asteroids and projectiles cleared');
     }
 
     /**
@@ -1140,10 +1262,104 @@ class TypingAsteroids {
         const normalizedAngleDiff = Math.min(angleDiff, 360 - angleDiff); // Handle wrap-around
 
         if (this.targetedAsteroid.markedForDestruction && normalizedAngleDiff < 10) {
-            // Ship is close enough to target - destroy the asteroid
-            console.log(`🎯 Ship aligned with target (${normalizedAngleDiff.toFixed(1)}° diff) - destroying asteroid!`);
-            this.handleAsteroidDestruction(this.targetedAsteroid);
+            // Ship is close enough to target - fire projectile
+            console.log(`🎯 Ship aligned with target (${normalizedAngleDiff.toFixed(1)}° diff) - firing projectile!`);
+            this.fireProjectile(this.targetedAsteroid);
+
+            // Clear the input buffer and target after firing
+            this.clearInputBuffer();
+            this.targetedAsteroid.markedForDestruction = false;
+            this.clearTarget();
         }
+    }
+
+    /**
+     * Fire a projectile from ship toward target asteroid
+     */
+    fireProjectile(targetAsteroid) {
+        if (!this.ship || !targetAsteroid) {
+            console.log('Cannot fire: missing ship or target');
+            return;
+        }
+
+        // Calculate firing position (from ship nose)
+        const shipAngle = this.ship.rotation;
+        const shipNoseDistance = this.ship.size * 0.8; // Distance from center to nose
+        const fireX = this.ship.x + Math.cos(shipAngle) * shipNoseDistance;
+        const fireY = this.ship.y + Math.sin(shipAngle) * shipNoseDistance;
+
+        // Create projectile targeting the asteroid
+        const projectile = new Projectile(fireX, fireY, targetAsteroid.x, targetAsteroid.y);
+
+        // Store reference to target asteroid for collision detection
+        projectile.targetAsteroid = targetAsteroid;
+
+        this.projectiles.push(projectile);
+        console.log(`💥 Fired projectile toward "${targetAsteroid.text}" - ${this.projectiles.length} projectiles active`);
+    }
+
+    /**
+     * Update all projectiles
+     */
+    updateProjectiles(deltaTime) {
+        // Update and filter out expired projectiles
+        this.projectiles = this.projectiles.filter(projectile => {
+            const stillAlive = projectile.update(deltaTime);
+
+            // Remove projectile if it's expired or off-screen
+            if (!stillAlive) {
+                console.log('🗑️ Projectile expired/off-screen');
+                return false;
+            }
+
+            // Check for collisions with asteroids
+            return this.checkProjectileCollisions(projectile);
+        });
+    }
+
+    /**
+     * Check if projectile collides with any asteroids
+     */
+    checkProjectileCollisions(projectile) {
+        for (let i = 0; i < this.asteroids.length; i++) {
+            const asteroid = this.asteroids[i];
+
+            if (this.isColliding(projectile, asteroid)) {
+                console.log(`💥 Projectile hit asteroid "${asteroid.text}"!`);
+
+                // Remove the asteroid
+                this.handleAsteroidDestruction(asteroid);
+
+                // Remove the projectile (return false to filter it out)
+                return false;
+            }
+        }
+
+        // No collision, keep the projectile
+        return true;
+    }
+
+    /**
+     * Check collision between two objects with circular bounds
+     */
+    isColliding(obj1, obj2) {
+        const dx = obj1.x - obj2.x;
+        const dy = obj1.y - obj2.y;
+        const distance = Math.sqrt(dx * dx + dy * dy);
+
+        // Use radius-based collision (simpler and more reliable for circular objects)
+        const obj1Radius = obj1.size || obj1.radius || 5;
+        const obj2Radius = obj2.size || obj2.radius || 40;
+
+        const collisionDistance = obj1Radius + obj2Radius;
+        const isColliding = distance < collisionDistance;
+
+        // Debug collision detection
+        if (isColliding) {
+            console.log(`🎯 Collision detected! Distance: ${distance.toFixed(1)}, Required: ${collisionDistance.toFixed(1)}`);
+        }
+
+        return isColliding;
     }
 
     /**
@@ -1201,6 +1417,9 @@ class TypingAsteroids {
 
         // Update asteroids
         this.updateAsteroids(deltaTime);
+
+        // Update projectiles
+        this.updateProjectiles(deltaTime);
     }
 
     /**
@@ -1229,6 +1448,19 @@ class TypingAsteroids {
             // Draw collision bounds if enabled
             if (this.showCollisionBounds) {
                 asteroid.drawCollisionBounds(this.ctx);
+            }
+        });
+
+        // Draw projectiles
+        this.projectiles.forEach(projectile => {
+            projectile.draw(this.ctx);
+
+            // Draw collision bounds if enabled
+            if (this.showCollisionBounds) {
+                const bounds = projectile.getCollisionBounds();
+                this.ctx.strokeStyle = '#ff00ff';
+                this.ctx.lineWidth = 1;
+                this.ctx.strokeRect(bounds.x, bounds.y, bounds.width, bounds.height);
             }
         });
 
@@ -1322,18 +1554,19 @@ class TypingAsteroids {
         // Asteroid info
         this.ctx.fillStyle = '#00ffaa';
         this.ctx.fillText(`Asteroids: ${this.asteroids.length}`, 10, 205);
-        this.ctx.fillText(`Spawning: ${this.spawningEnabled ? 'ON' : 'OFF'}`, 10, 225);
-        this.ctx.fillText(`Spawn Rate: ${this.spawnRate}ms`, 10, 245);
+        this.ctx.fillText(`Projectiles: ${this.projectiles.length}`, 10, 225);
+        this.ctx.fillText(`Spawning: ${this.spawningEnabled ? 'ON' : 'OFF'}`, 10, 245);
+        this.ctx.fillText(`Spawn Rate: ${this.spawnRate}ms`, 10, 265);
 
         // Input info
         this.ctx.fillStyle = '#ff00ff';
-        this.ctx.fillText(`Input Buffer: "${this.inputBuffer}"`, 10, 265);
-        this.ctx.fillText(`Feedback: ${this.inputFeedback.type}`, 10, 285);
+        this.ctx.fillText(`Input Buffer: "${this.inputBuffer}"`, 10, 285);
+        this.ctx.fillText(`Feedback: ${this.inputFeedback.type}`, 10, 305);
 
         // Targeting info
         this.ctx.fillStyle = '#ffff00';
-        this.ctx.fillText(`Target: ${this.targetedAsteroid ? this.targetedAsteroid.text : 'None'}`, 10, 305);
-        this.ctx.fillText(`Matches: ${this.matchingAsteroids.length}`, 10, 325);
+        this.ctx.fillText(`Target: ${this.targetedAsteroid ? this.targetedAsteroid.text : 'None'}`, 10, 325);
+        this.ctx.fillText(`Matches: ${this.matchingAsteroids.length}`, 10, 345);
 
         this.ctx.restore();
     }

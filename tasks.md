@@ -231,13 +231,13 @@ This document breaks down the PRD into small, atomic tasks that can be implement
 ## 💥 Phase 6: Combat System
 
 ### TASK-017: Implement firing mechanism
-- [ ] **Task Completed**
+- [x] **Task Completed**
 **Description:** Add projectile firing from ship toward targeted asteroid.
 **Acceptance Criteria:**
-- [ ] Projectile fires from ship position toward target
-- [ ] Projectile has appropriate speed and visual design
-- [ ] Firing occurs automatically when typing is completed
-- [ ] Multiple projectiles can exist simultaneously if needed
+- [x] Projectile fires from ship position toward target
+- [x] Projectile has appropriate speed and visual design
+- [x] Firing occurs automatically when typing is completed
+- [x] Multiple projectiles can exist simultaneously if needed
 
 **Estimated Time:** 2 hours
 
