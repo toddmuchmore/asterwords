@@ -434,13 +434,13 @@ This document breaks down the PRD into small, atomic tasks that can be implement
 ## 🎨 Phase 10: Polish & Enhancement
 
 ### TASK-032: Add visual effects for destruction
-- [ ] **Task Completed**
+- [x] **Task Completed**
 **Description:** Create satisfying visual effects when asteroids are destroyed.
 **Acceptance Criteria:**
-- [ ] Asteroid destruction has particle effect or animation
-- [ ] Effects are performance-friendly
-- [ ] Visual feedback is satisfying but not distracting
-- [ ] Effects scale appropriately with game performance
+- [x] Asteroid destruction has particle effect or animation
+- [x] Effects are performance-friendly
+- [x] Visual feedback is satisfying but not distracting
+- [x] Effects scale appropriately with game performance
 
 **Estimated Time:** 2 hours
 
