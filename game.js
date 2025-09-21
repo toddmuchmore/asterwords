@@ -541,6 +541,7 @@ class Ship {
  */
 const GameState = {
     START_SCREEN: 'start_screen',
+    DIFFICULTY_SELECT: 'difficulty_select',
     PLAYING: 'playing',
     PAUSED: 'paused',
     GAME_OVER: 'game_over'
@@ -556,6 +557,9 @@ class TypingAsteroids {
 
         // Game state management
         this.gameState = GameState.START_SCREEN;
+
+        // Difficulty system
+        this.selectedDifficulty = 1; // 1-5, selected on difficulty screen
 
         // FPS tracking
         this.fps = 0;
@@ -580,6 +584,7 @@ class TypingAsteroids {
         this.lastSpawnTime = 0;
         this.spawningEnabled = true;
         this.minSpawnDistance = 100; // Minimum distance between asteroids
+        this.asteroidSpeed = 50; // Pixels per second (adjusted by level progression)
 
         // Input system
         this.inputBuffer = '';
@@ -625,12 +630,33 @@ class TypingAsteroids {
         this.backgroundVolume = 0.1; // Very subtle background (10%)
         this.backgroundNodes = null; // Will hold background audio nodes
 
-        // Text complexity system for educational progression
-        this.textData = {
-            letters: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split(''),
-            shortWords: ['CAT', 'DOG', 'RUN', 'SUN', 'FUN', 'BIG', 'RED', 'TOP', 'HOT', 'CUT'],
-            mediumWords: ['JUMP', 'PLAY', 'BOOK', 'TREE', 'BLUE', 'FAST', 'HELP', 'WORK', 'TIME', 'GOOD'],
-            longWords: ['SCHOOL', 'FRIEND', 'ROCKET', 'PLANET', 'STRONG', 'BRIGHT', 'TYPING', 'CODING', 'GALAXY', 'ADVENTURE']
+        // Text complexity system with 5 difficulty levels
+        this.difficultyLevels = {
+            1: {
+                name: 'CADET',
+                description: 'Single letters',
+                textPool: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('')
+            },
+            2: {
+                name: 'PILOT',
+                description: '2-3 letter words',
+                textPool: ['CAT', 'DOG', 'RUN', 'SUN', 'FUN', 'BIG', 'RED', 'TOP', 'HOT', 'CUT', 'BAT', 'HAT', 'MAP', 'PEN', 'BOX', 'FOX', 'EGG', 'JAR', 'KEY', 'NET', 'OWL', 'PIG', 'RAT', 'VAN', 'WAR', 'YAK', 'ZOO', 'BAG', 'BED', 'BUS']
+            },
+            3: {
+                name: 'COMMANDER',
+                description: '4-5 letter words',
+                textPool: ['JUMP', 'PLAY', 'BOOK', 'TREE', 'BLUE', 'FAST', 'HELP', 'WORK', 'TIME', 'GOOD', 'STAR', 'MOON', 'FIRE', 'WATER', 'SPACE', 'EARTH', 'LIGHT', 'HEART', 'SMILE', 'BRAVE', 'HAPPY', 'MAGIC', 'PEACE', 'SUPER', 'NINJA', 'POWER', 'DREAM', 'CANDY', 'PIZZA', 'MUSIC']
+            },
+            4: {
+                name: 'CAPTAIN',
+                description: '6-8 letter words',
+                textPool: ['COMPUTER', 'AMAZING', 'AWESOME', 'FANTASTIC', 'LEARNING', 'STUDENT', 'TEACHER', 'TYPING', 'PRACTICE', 'KEYBOARD', 'ADVENTURE', 'SCIENCE', 'MYSTERY', 'RAINBOW', 'THUNDER', 'CRYSTAL', 'WARRIOR', 'KINGDOM', 'JOURNEY', 'FREEDOM', 'VICTORY', 'COURAGE', 'WISDOM', 'FRIENDS', 'PLANETS', 'ROCKETS', 'ROBOTS', 'DRAGONS', 'CASTLE', 'MAGIC']
+            },
+            5: {
+                name: 'ADMIRAL',
+                description: '9+ letter words',
+                textPool: ['EDUCATION', 'INCREDIBLE', 'SPECTACULAR', 'MAGNIFICENT', 'OUTSTANDING', 'EXTRAORDINARY', 'IMAGINATION', 'EXPLORATION', 'CONSTELLATION', 'TECHNOLOGY', 'ADVENTURE', 'EXCELLENCE', 'DETERMINATION', 'PERSEVERANCE', 'ACHIEVEMENT', 'CELEBRATION', 'IMAGINATION', 'INSPIRATION', 'MOTIVATION', 'APPRECIATION', 'ACCELERATION', 'COMMUNICATION', 'ORGANIZATION', 'TRANSFORMATION', 'UNDERSTANDING', 'BREAKTHROUGH', 'MASTERPIECE', 'WONDERLAND', 'SUPERHERO', 'ENCYCLOPEDIA']
+            }
         };
 
         this.init();
@@ -786,7 +812,22 @@ class TypingAsteroids {
         if (this.gameState === GameState.START_SCREEN) {
             if (event.code === 'Space') {
                 event.preventDefault();
-                this.startGame();
+                this.showDifficultySelect();
+                return;
+            }
+        }
+
+        // Handle difficulty selection controls
+        if (this.gameState === GameState.DIFFICULTY_SELECT) {
+            if (event.code >= 'Digit1' && event.code <= 'Digit5') {
+                event.preventDefault();
+                const difficulty = parseInt(event.code.slice(-1));
+                this.selectDifficulty(difficulty);
+                return;
+            }
+            if (event.code === 'Escape') {
+                event.preventDefault();
+                this.gameState = GameState.START_SCREEN;
                 return;
             }
         }
@@ -961,7 +1002,7 @@ class TypingAsteroids {
     handleClick(event) {
         // Handle click to start game from start screen
         if (this.gameState === GameState.START_SCREEN) {
-            this.startGame();
+            this.showDifficultySelect();
         }
         // Handle click to restart from game over screen
         else if (this.gameState === GameState.GAME_OVER) {
@@ -984,10 +1025,29 @@ class TypingAsteroids {
     }
 
     /**
-     * Start actual gameplay (transition from start screen to playing)
+     * Show difficulty selection screen
+     */
+    showDifficultySelect() {
+        this.gameState = GameState.DIFFICULTY_SELECT;
+        console.log('Transitioning to difficulty selection');
+    }
+
+    /**
+     * Select difficulty and start game
+     */
+    selectDifficulty(difficulty) {
+        if (difficulty >= 1 && difficulty <= 5) {
+            this.selectedDifficulty = difficulty;
+            this.startGame();
+            console.log(`Difficulty selected: ${this.difficultyLevels[difficulty].name} (Level ${difficulty})`);
+        }
+    }
+
+    /**
+     * Start actual gameplay (transition from difficulty selection to playing)
      */
     startGame() {
-        if (this.gameState === GameState.START_SCREEN) {
+        if (this.gameState === GameState.DIFFICULTY_SELECT) {
             this.gameState = GameState.PLAYING;
             this.resetGame();
             console.log('Game started - transitioning to playing state');
@@ -1493,6 +1553,7 @@ class TypingAsteroids {
 
         // Create asteroid
         const asteroid = new Asteroid(x, y, randomText);
+        asteroid.speed = this.asteroidSpeed; // Set speed based on current level
         asteroid.setTarget(this.displayWidth / 2, this.displayHeight / 2);
 
         this.asteroids.push(asteroid);
@@ -1630,47 +1691,42 @@ class TypingAsteroids {
     adjustDifficultyForLevel() {
         // Adjust spawn rate based on level (faster spawning at higher levels)
         const baseSpawnRate = 2000; // Base spawn rate in milliseconds
-        const reductionPerLevel = 50; // Reduce spawn time by 50ms per level
-        const minSpawnRate = 800; // Minimum spawn rate (very fast)
+        const reductionPerLevel = 75; // Reduce spawn time by 75ms per level (more noticeable)
+        const minSpawnRate = 600; // Minimum spawn rate (very fast)
 
         this.spawnRate = Math.max(minSpawnRate, baseSpawnRate - (this.currentLevel - 1) * reductionPerLevel);
 
+        // Adjust asteroid speed based on level
+        const baseSpeed = 50; // Base speed in pixels per second
+        const speedIncreasePerLevel = 12; // Increase speed by 12 pixels/second per level (more noticeable)
+        const maxSpeed = 200; // Higher maximum speed cap
+
+        this.asteroidSpeed = Math.min(maxSpeed, baseSpeed + (this.currentLevel - 1) * speedIncreasePerLevel);
+
         // Spawn additional asteroids for higher levels to increase challenge
-        if (this.currentLevel >= 5) {
-            const bonusAsteroids = Math.floor((this.currentLevel - 4) / 3); // 1 extra per 3 levels starting at level 5
-            for (let i = 0; i < bonusAsteroids && i < 2; i++) { // Max 2 bonus asteroids
-                setTimeout(() => this.spawnAsteroid(), 500 + (i * 300)); // Staggered spawning
+        if (this.currentLevel >= 3) {
+            const bonusAsteroids = Math.floor((this.currentLevel - 2) / 2); // 1 extra per 2 levels starting at level 3
+            for (let i = 0; i < bonusAsteroids && i < 3; i++) { // Max 3 bonus asteroids
+                setTimeout(() => this.spawnAsteroid(), 400 + (i * 250)); // Faster staggered spawning
             }
         }
 
-        console.log(`🎯 Difficulty adjusted for Level ${this.currentLevel}: spawn rate = ${this.spawnRate}ms`);
+        console.log(`🎯 Difficulty adjusted for Level ${this.currentLevel}: spawn rate = ${this.spawnRate}ms, asteroid speed = ${this.asteroidSpeed}px/s`);
     }
 
     /**
-     * Generate text appropriate for the current level
+     * Generate text appropriate for the selected difficulty
      */
     generateLevelAppropriateText() {
-        let textPool = [];
-
-        // Level-based text complexity progression
-        if (this.currentLevel <= 2) {
-            // Levels 1-2: Single letters only
-            textPool = this.textData.letters;
-        } else if (this.currentLevel <= 4) {
-            // Levels 3-4: Mix of letters and short words
-            textPool = [...this.textData.letters, ...this.textData.shortWords];
-        } else if (this.currentLevel <= 7) {
-            // Levels 5-7: Short and medium words
-            textPool = [...this.textData.shortWords, ...this.textData.mediumWords];
-        } else if (this.currentLevel <= 10) {
-            // Levels 8-10: Medium and long words
-            textPool = [...this.textData.mediumWords, ...this.textData.longWords];
-        } else {
-            // Levels 11+: All word types for maximum challenge
-            textPool = [...this.textData.shortWords, ...this.textData.mediumWords, ...this.textData.longWords];
+        // Use selected difficulty level to determine text complexity
+        const difficulty = this.difficultyLevels[this.selectedDifficulty];
+        if (!difficulty) {
+            // Fallback to easiest difficulty if invalid
+            return this.difficultyLevels[1].textPool[0];
         }
 
-        // Return random text from appropriate pool
+        // Return random text from the selected difficulty's text pool
+        const textPool = difficulty.textPool;
         return textPool[Math.floor(Math.random() * textPool.length)];
     }
 
@@ -2205,6 +2261,9 @@ class TypingAsteroids {
             case GameState.START_SCREEN:
                 this.renderStartScreen();
                 break;
+            case GameState.DIFFICULTY_SELECT:
+                this.renderDifficultySelect();
+                break;
             case GameState.PLAYING:
                 this.renderGameplay();
                 break;
@@ -2274,6 +2333,80 @@ class TypingAsteroids {
             'Press SPACEBAR or CLICK to Start!',
             this.displayWidth / 2,
             this.displayHeight / 2 + 70
+        );
+
+        this.ctx.restore();
+    }
+
+    /**
+     * Render the difficulty selection screen
+     */
+    renderDifficultySelect() {
+        // Draw stars background
+        this.drawStars();
+
+        // Main title
+        this.ctx.save();
+        this.ctx.font = 'bold 48px Arial';
+        this.ctx.fillStyle = '#00ffff';
+        this.ctx.textAlign = 'center';
+        this.ctx.fillText(
+            'SELECT DIFFICULTY',
+            this.displayWidth / 2,
+            this.displayHeight / 2 - 200
+        );
+
+        // Instructions
+        this.ctx.font = '20px Arial';
+        this.ctx.fillStyle = '#ffff00';
+        this.ctx.fillText(
+            'Choose your space rank and text complexity',
+            this.displayWidth / 2,
+            this.displayHeight / 2 - 160
+        );
+
+        // Difficulty options
+        const startY = this.displayHeight / 2 - 120;
+        const spacing = 70;
+
+        for (let i = 1; i <= 5; i++) {
+            const difficulty = this.difficultyLevels[i];
+            const y = startY + (i - 1) * spacing;
+
+            // Number and rank name
+            this.ctx.font = 'bold 24px Arial';
+            this.ctx.fillStyle = '#ffffff';
+            this.ctx.fillText(
+                `${i}. ${difficulty.name}`,
+                this.displayWidth / 2,
+                y
+            );
+
+            // Description underneath
+            this.ctx.font = '16px Arial';
+            this.ctx.fillStyle = '#aaaaaa';
+            this.ctx.fillText(
+                difficulty.description,
+                this.displayWidth / 2,
+                y + 22
+            );
+        }
+
+        // Instructions at bottom
+        this.ctx.font = 'bold 20px Arial';
+        this.ctx.fillStyle = '#00ff00';
+        this.ctx.fillText(
+            'Press 1-5 to select difficulty',
+            this.displayWidth / 2,
+            this.displayHeight / 2 + 200
+        );
+
+        this.ctx.font = '16px Arial';
+        this.ctx.fillStyle = '#ff6666';
+        this.ctx.fillText(
+            'Press ESC to go back',
+            this.displayWidth / 2,
+            this.displayHeight / 2 + 230
         );
 
         this.ctx.restore();
@@ -2421,9 +2554,18 @@ class TypingAsteroids {
             this.displayHeight / 2 - 5
         );
         this.ctx.fillText(
-            `Level Reached: ${this.currentLevel}`,
+            `Progression Level: ${this.currentLevel}`,
             this.displayWidth / 2,
             this.displayHeight / 2 + 25
+        );
+
+        // Show selected difficulty
+        const selectedDifficulty = this.difficultyLevels[this.selectedDifficulty];
+        const difficultyName = selectedDifficulty ? selectedDifficulty.name : 'CADET';
+        this.ctx.fillText(
+            `Difficulty Rank: ${difficultyName}`,
+            this.displayWidth / 2,
+            this.displayHeight / 2 + 55
         );
 
         // Calculate and show accuracy if available
@@ -2434,7 +2576,7 @@ class TypingAsteroids {
             this.ctx.fillText(
                 `Typing Accuracy: ${accuracy}%`,
                 this.displayWidth / 2,
-                this.displayHeight / 2 + 50
+                this.displayHeight / 2 + 80
             );
         }
 
@@ -2445,7 +2587,7 @@ class TypingAsteroids {
             this.ctx.fillText(
                 '🏆 NEW HIGH SCORE! 🏆',
                 this.displayWidth / 2,
-                this.displayHeight / 2 + 80
+                this.displayHeight / 2 + 110
             );
         }
 
@@ -2535,23 +2677,13 @@ class TypingAsteroids {
         const centerX = this.displayWidth / 2;
         const y = padding;
 
-        // Calculate difficulty descriptor based on level
-        let difficultyText = '';
-        if (this.currentLevel <= 3) {
-            difficultyText = 'BEGINNER';
-        } else if (this.currentLevel <= 6) {
-            difficultyText = 'NOVICE';
-        } else if (this.currentLevel <= 10) {
-            difficultyText = 'INTERMEDIATE';
-        } else if (this.currentLevel <= 15) {
-            difficultyText = 'ADVANCED';
-        } else {
-            difficultyText = 'EXPERT';
-        }
+        // Get selected difficulty info
+        const selectedDifficulty = this.difficultyLevels[this.selectedDifficulty];
+        const difficultyText = selectedDifficulty ? selectedDifficulty.name : 'CADET';
 
         // Background styling for better readability
         const backgroundWidth = 200;
-        const backgroundHeight = 70;
+        const backgroundHeight = 85;
         const backgroundX = centerX - backgroundWidth / 2;
 
         // Draw semi-transparent background with space theme
@@ -2583,12 +2715,19 @@ class TypingAsteroids {
         this.ctx.shadowBlur = 4;
         this.ctx.fillText(this.currentLevel.toString(), centerX, y + 20);
 
-        // Draw difficulty indicator
+        // Draw difficulty rank
         this.ctx.font = 'bold 12px Arial';
         this.ctx.fillStyle = '#ffaa00'; // Orange for difficulty
         this.ctx.shadowColor = '#ffaa00';
         this.ctx.shadowBlur = 2;
-        this.ctx.fillText(difficultyText, centerX, y + 52);
+        this.ctx.fillText(`RANK: ${difficultyText}`, centerX, y + 52);
+
+        // Draw progression level
+        this.ctx.font = 'bold 10px Arial';
+        this.ctx.fillStyle = '#88ddff'; // Light blue for progression
+        this.ctx.shadowColor = '#88ddff';
+        this.ctx.shadowBlur = 2;
+        this.ctx.fillText(`PROGRESSION: ${this.currentLevel}`, centerX, y + 67);
 
         this.ctx.restore();
     }
@@ -2631,28 +2770,29 @@ class TypingAsteroids {
         this.ctx.fillText(`Particles: ${this.particles.length}`, 10, 245);
         this.ctx.fillText(`Spawning: ${this.spawningEnabled ? 'ON' : 'OFF'}`, 10, 265);
         this.ctx.fillText(`Spawn Rate: ${this.spawnRate}ms`, 10, 285);
+        this.ctx.fillText(`Asteroid Speed: ${this.asteroidSpeed}px/s`, 10, 305);
 
         // Score info
         this.ctx.fillStyle = '#ffff00';
-        this.ctx.fillText(`Score: ${this.score}`, 10, 305);
-        this.ctx.fillText(`Accuracy: ${this.getAccuracy()}%`, 10, 325);
-        this.ctx.fillText(`Hits: ${this.correctStrikes} | Missed: ${this.missedAsteroids}`, 10, 345);
+        this.ctx.fillText(`Score: ${this.score}`, 10, 325);
+        this.ctx.fillText(`Accuracy: ${this.getAccuracy()}%`, 10, 345);
+        this.ctx.fillText(`Hits: ${this.correctStrikes} | Missed: ${this.missedAsteroids}`, 10, 365);
 
         // Level info
         this.ctx.fillStyle = '#00ddff';
-        this.ctx.fillText(`Level: ${this.currentLevel}`, 10, 365);
-        this.ctx.fillText(`Next Level: ${this.lastLevelUpScore + this.pointsPerLevel} pts`, 10, 385);
-        this.ctx.fillText(`Progress: ${this.score - this.lastLevelUpScore}/${this.pointsPerLevel}`, 10, 405);
+        this.ctx.fillText(`Level: ${this.currentLevel}`, 10, 385);
+        this.ctx.fillText(`Next Level: ${this.lastLevelUpScore + this.pointsPerLevel} pts`, 10, 405);
+        this.ctx.fillText(`Progress: ${this.score - this.lastLevelUpScore}/${this.pointsPerLevel}`, 10, 425);
 
         // Input info
         this.ctx.fillStyle = '#ff00ff';
-        this.ctx.fillText(`Input Buffer: "${this.inputBuffer}"`, 10, 425);
-        this.ctx.fillText(`Feedback: ${this.inputFeedback.type}`, 10, 445);
+        this.ctx.fillText(`Input Buffer: "${this.inputBuffer}"`, 10, 445);
+        this.ctx.fillText(`Feedback: ${this.inputFeedback.type}`, 10, 465);
 
         // Targeting info
         this.ctx.fillStyle = '#00ffff';
-        this.ctx.fillText(`Target: ${this.targetedAsteroid ? this.targetedAsteroid.text : 'None'}`, 10, 465);
-        this.ctx.fillText(`Matches: ${this.matchingAsteroids.length}`, 10, 485);
+        this.ctx.fillText(`Target: ${this.targetedAsteroid ? this.targetedAsteroid.text : 'None'}`, 10, 485);
+        this.ctx.fillText(`Matches: ${this.matchingAsteroids.length}`, 10, 505);
 
         this.ctx.restore();
     }
