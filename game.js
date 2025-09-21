@@ -622,6 +622,14 @@ class TypingAsteroids {
         this.audioEnabled = true;
         this.volume = 0.3; // Default volume (30%)
 
+        // Text complexity system for educational progression
+        this.textData = {
+            letters: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split(''),
+            shortWords: ['CAT', 'DOG', 'RUN', 'SUN', 'FUN', 'BIG', 'RED', 'TOP', 'HOT', 'CUT'],
+            mediumWords: ['JUMP', 'PLAY', 'BOOK', 'TREE', 'BLUE', 'FAST', 'HELP', 'WORK', 'TIME', 'GOOD'],
+            longWords: ['SCHOOL', 'FRIEND', 'ROCKET', 'PLANET', 'STRONG', 'BRIGHT', 'TYPING', 'CODING', 'GALAXY', 'ADVENTURE']
+        };
+
         this.init();
     }
 
@@ -1329,9 +1337,8 @@ class TypingAsteroids {
             return; // Skip spawning this time
         }
 
-        // Generate random text (single letter for now)
-        const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-        const randomText = letters[Math.floor(Math.random() * letters.length)];
+        // Generate level-appropriate text
+        const randomText = this.generateLevelAppropriateText();
 
         // Create asteroid
         const asteroid = new Asteroid(x, y, randomText);
@@ -1477,7 +1484,43 @@ class TypingAsteroids {
 
         this.spawnRate = Math.max(minSpawnRate, baseSpawnRate - (this.currentLevel - 1) * reductionPerLevel);
 
+        // Spawn additional asteroids for higher levels to increase challenge
+        if (this.currentLevel >= 5) {
+            const bonusAsteroids = Math.floor((this.currentLevel - 4) / 3); // 1 extra per 3 levels starting at level 5
+            for (let i = 0; i < bonusAsteroids && i < 2; i++) { // Max 2 bonus asteroids
+                setTimeout(() => this.spawnAsteroid(), 500 + (i * 300)); // Staggered spawning
+            }
+        }
+
         console.log(`🎯 Difficulty adjusted for Level ${this.currentLevel}: spawn rate = ${this.spawnRate}ms`);
+    }
+
+    /**
+     * Generate text appropriate for the current level
+     */
+    generateLevelAppropriateText() {
+        let textPool = [];
+
+        // Level-based text complexity progression
+        if (this.currentLevel <= 2) {
+            // Levels 1-2: Single letters only
+            textPool = this.textData.letters;
+        } else if (this.currentLevel <= 4) {
+            // Levels 3-4: Mix of letters and short words
+            textPool = [...this.textData.letters, ...this.textData.shortWords];
+        } else if (this.currentLevel <= 7) {
+            // Levels 5-7: Short and medium words
+            textPool = [...this.textData.shortWords, ...this.textData.mediumWords];
+        } else if (this.currentLevel <= 10) {
+            // Levels 8-10: Medium and long words
+            textPool = [...this.textData.mediumWords, ...this.textData.longWords];
+        } else {
+            // Levels 11+: All word types for maximum challenge
+            textPool = [...this.textData.shortWords, ...this.textData.mediumWords, ...this.textData.longWords];
+        }
+
+        // Return random text from appropriate pool
+        return textPool[Math.floor(Math.random() * textPool.length)];
     }
 
     /**
