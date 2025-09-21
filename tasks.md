@@ -244,26 +244,26 @@ This document breaks down the PRD into small, atomic tasks that can be implement
 ---
 
 ### TASK-018: Add collision detection
-- [ ] **Task Completed**
+- [x] **Task Completed**
 **Description:** Detect when projectiles hit asteroids or asteroids reach center.
 **Acceptance Criteria:**
-- [ ] Accurate collision detection between projectiles and asteroids
-- [ ] Detection when asteroids reach screen center
-- [ ] Collision bounds are appropriate for visual elements
-- [ ] No false positives or missed collisions
+- [x] Accurate collision detection between projectiles and asteroids
+- [x] Detection when asteroids reach screen center
+- [x] Collision bounds are appropriate for visual elements
+- [x] No false positives or missed collisions
 
 **Estimated Time:** 2 hours
 
 ---
 
 ### TASK-019: Implement asteroid destruction
-- [ ] **Task Completed**
+- [x] **Task Completed**
 **Description:** Handle asteroid destruction when hit by projectiles.
 **Acceptance Criteria:**
-- [ ] Asteroids are removed when hit by matching projectile
-- [ ] Visual destruction effect (simple is fine for now)
-- [ ] Points are awarded for successful destruction
-- [ ] Input buffer is cleared after successful hit
+- [x] Asteroids are removed when hit by matching projectile
+- [x] Visual destruction effect (simple is fine for now)
+- [x] Points are awarded for successful destruction
+- [x] Input buffer is cleared after successful hit
 
 **Estimated Time:** 2 hours
 

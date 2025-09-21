@@ -107,6 +107,63 @@ class Projectile {
 }
 
 /**
+ * Particle class for destruction effects
+ */
+class Particle {
+    constructor(x, y, color = '#ff6600') {
+        this.x = x;
+        this.y = y;
+        this.size = Math.random() * 3 + 1; // 1-4 pixels
+        this.color = color;
+
+        // Random velocity for explosion effect
+        const angle = Math.random() * Math.PI * 2;
+        const speed = Math.random() * 150 + 50; // 50-200 pixels/second
+        this.vx = Math.cos(angle) * speed;
+        this.vy = Math.sin(angle) * speed;
+
+        // Particle properties
+        this.life = 1.0; // Full life
+        this.decay = Math.random() * 2 + 1; // 1-3 decay rate
+        this.gravity = 50; // Gravity effect
+    }
+
+    update(deltaTime) {
+        const deltaSeconds = deltaTime / 1000;
+
+        // Move particle
+        this.x += this.vx * deltaSeconds;
+        this.y += this.vy * deltaSeconds;
+
+        // Apply gravity
+        this.vy += this.gravity * deltaSeconds;
+
+        // Decay life
+        this.life -= this.decay * deltaSeconds;
+
+        // Return false when particle should be removed
+        return this.life > 0;
+    }
+
+    draw(ctx) {
+        if (this.life <= 0) return;
+
+        ctx.save();
+
+        // Set opacity based on life
+        ctx.globalAlpha = Math.max(0, this.life);
+
+        // Draw particle
+        ctx.fillStyle = this.color;
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+    }
+}
+
+/**
  * Asteroid class for the game asteroids
  */
 class Asteroid {
@@ -502,6 +559,7 @@ class TypingAsteroids {
         this.ship = null;
         this.asteroids = [];
         this.projectiles = [];
+        this.particles = [];
         this.showCollisionBounds = false; // Debug option
 
         // Asteroid spawning
@@ -522,6 +580,10 @@ class TypingAsteroids {
         // Targeting system
         this.targetedAsteroid = null;
         this.matchingAsteroids = [];
+
+        // Scoring system
+        this.score = 0;
+        this.pointsPerAsteroid = 10;
 
         this.init();
     }
@@ -1001,7 +1063,8 @@ class TypingAsteroids {
     clearAsteroids() {
         this.asteroids = [];
         this.projectiles = [];
-        console.log('All asteroids and projectiles cleared');
+        this.particles = [];
+        console.log('All asteroids, projectiles, and particles cleared');
     }
 
     /**
@@ -1181,7 +1244,14 @@ class TypingAsteroids {
      * Handle asteroid destruction
      */
     handleAsteroidDestruction(asteroid) {
-        console.log(`Destroying asteroid: ${asteroid.text}`);
+        console.log(`💥 Destroying asteroid: ${asteroid.text}`);
+
+        // Create explosion particles
+        this.createExplosionEffect(asteroid.x, asteroid.y);
+
+        // Award points
+        this.score += this.pointsPerAsteroid;
+        console.log(`🎯 Points awarded: ${this.pointsPerAsteroid} | Total score: ${this.score}`);
 
         // Remove asteroid from array
         const index = this.asteroids.indexOf(asteroid);
@@ -1194,7 +1264,33 @@ class TypingAsteroids {
         this.clearInputBuffer();
 
         // Set success feedback
-        this.setInputFeedback('correct', `Destroyed: ${asteroid.text}!`, 1000);
+        this.setInputFeedback('correct', `+${this.pointsPerAsteroid} points! Destroyed: ${asteroid.text}!`, 1000);
+    }
+
+    /**
+     * Create explosion particles at the given position
+     */
+    createExplosionEffect(x, y) {
+        const particleCount = 8; // Number of particles to create
+        const colors = ['#ff6600', '#ff9900', '#ffcc00', '#ff3300']; // Orange/yellow explosion colors
+
+        for (let i = 0; i < particleCount; i++) {
+            const color = colors[Math.floor(Math.random() * colors.length)];
+            const particle = new Particle(x, y, color);
+            this.particles.push(particle);
+        }
+
+        console.log(`💫 Created ${particleCount} explosion particles at (${x.toFixed(0)}, ${y.toFixed(0)})`);
+    }
+
+    /**
+     * Update all particles
+     */
+    updateParticles(deltaTime) {
+        // Update and filter out dead particles
+        this.particles = this.particles.filter(particle => {
+            return particle.update(deltaTime);
+        });
     }
 
     /**
@@ -1420,6 +1516,9 @@ class TypingAsteroids {
 
         // Update projectiles
         this.updateProjectiles(deltaTime);
+
+        // Update particles
+        this.updateParticles(deltaTime);
     }
 
     /**
@@ -1462,6 +1561,11 @@ class TypingAsteroids {
                 this.ctx.lineWidth = 1;
                 this.ctx.strokeRect(bounds.x, bounds.y, bounds.width, bounds.height);
             }
+        });
+
+        // Draw particles (explosion effects)
+        this.particles.forEach(particle => {
+            particle.draw(this.ctx);
         });
 
         // Draw ship
@@ -1551,22 +1655,27 @@ class TypingAsteroids {
             this.ctx.fillText(`Speed: ${this.ship.rotationSpeed.toFixed(1)} rad/s`, 10, 185);
         }
 
-        // Asteroid info
+        // Game objects info
         this.ctx.fillStyle = '#00ffaa';
         this.ctx.fillText(`Asteroids: ${this.asteroids.length}`, 10, 205);
         this.ctx.fillText(`Projectiles: ${this.projectiles.length}`, 10, 225);
-        this.ctx.fillText(`Spawning: ${this.spawningEnabled ? 'ON' : 'OFF'}`, 10, 245);
-        this.ctx.fillText(`Spawn Rate: ${this.spawnRate}ms`, 10, 265);
+        this.ctx.fillText(`Particles: ${this.particles.length}`, 10, 245);
+        this.ctx.fillText(`Spawning: ${this.spawningEnabled ? 'ON' : 'OFF'}`, 10, 265);
+        this.ctx.fillText(`Spawn Rate: ${this.spawnRate}ms`, 10, 285);
+
+        // Score info
+        this.ctx.fillStyle = '#ffff00';
+        this.ctx.fillText(`Score: ${this.score}`, 10, 305);
 
         // Input info
         this.ctx.fillStyle = '#ff00ff';
-        this.ctx.fillText(`Input Buffer: "${this.inputBuffer}"`, 10, 285);
-        this.ctx.fillText(`Feedback: ${this.inputFeedback.type}`, 10, 305);
+        this.ctx.fillText(`Input Buffer: "${this.inputBuffer}"`, 10, 325);
+        this.ctx.fillText(`Feedback: ${this.inputFeedback.type}`, 10, 345);
 
         // Targeting info
-        this.ctx.fillStyle = '#ffff00';
-        this.ctx.fillText(`Target: ${this.targetedAsteroid ? this.targetedAsteroid.text : 'None'}`, 10, 325);
-        this.ctx.fillText(`Matches: ${this.matchingAsteroids.length}`, 10, 345);
+        this.ctx.fillStyle = '#00ffff';
+        this.ctx.fillText(`Target: ${this.targetedAsteroid ? this.targetedAsteroid.text : 'None'}`, 10, 365);
+        this.ctx.fillText(`Matches: ${this.matchingAsteroids.length}`, 10, 385);
 
         this.ctx.restore();
     }
