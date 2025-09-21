@@ -190,39 +190,39 @@ This document breaks down the PRD into small, atomic tasks that can be implement
 ## 🎯 Phase 5: Targeting System
 
 ### TASK-014: Implement asteroid selection logic
-- [ ] **Task Completed**
+- [x] **Task Completed**
 **Description:** Create system to select which asteroid matches current typed input.
 **Acceptance Criteria:**
-- [ ] Input buffer is matched against all visible asteroids
-- [ ] Partial matches are highlighted appropriately
-- [ ] Complete matches trigger asteroid selection
-- [ ] System handles multiple asteroids with same starting letters
+- [x] Input buffer is matched against all visible asteroids
+- [x] Partial matches are highlighted appropriately
+- [x] Complete matches trigger asteroid selection
+- [x] System handles multiple asteroids with same starting letters
 
 **Estimated Time:** 3 hours
 
 ---
 
 ### TASK-015: Add ship auto-rotation to target
-- [ ] **Task Completed**
+- [x] **Task Completed**
 **Description:** Make ship automatically rotate to face the currently targeted asteroid.
 **Acceptance Criteria:**
-- [ ] Ship smoothly rotates to face targeted asteroid
-- [ ] Rotation speed feels natural (not too fast/slow)
-- [ ] Ship continues tracking asteroid as it moves
-- [ ] Clear visual indication of which asteroid is targeted
+- [x] Ship smoothly rotates to face targeted asteroid
+- [x] Rotation speed feels natural (not too fast/slow)
+- [x] Ship continues tracking asteroid as it moves
+- [x] Clear visual indication of which asteroid is targeted
 
 **Estimated Time:** 2 hours
 
 ---
 
 ### TASK-016: Add visual targeting indicators
-- [ ] **Task Completed**
+- [x] **Task Completed**
 **Description:** Provide clear visual feedback showing which asteroid is currently targeted.
 **Acceptance Criteria:**
-- [ ] Targeted asteroid is visually distinguished (highlight, outline, etc.)
-- [ ] Targeting indicator is clearly visible
-- [ ] Indicator updates immediately when target changes
-- [ ] Visual design fits overall game aesthetic
+- [x] Targeted asteroid is visually distinguished (highlight, outline, etc.)
+- [x] Targeting indicator is clearly visible
+- [x] Indicator updates immediately when target changes
+- [x] Visual design fits overall game aesthetic
 
 **Estimated Time:** 1 hour
 

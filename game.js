@@ -268,6 +268,8 @@ class Ship {
     update(deltaTime) {
         // Smooth rotation interpolation
         if (Math.abs(this.targetRotation - this.rotation) > 0.01) {
+            console.log(`🔄 Ship rotating: current=${(this.rotation * 180 / Math.PI).toFixed(1)}° target=${(this.targetRotation * 180 / Math.PI).toFixed(1)}°`);
+
             // Calculate shortest rotation direction
             let rotationDiff = this.targetRotation - this.rotation;
 
@@ -413,6 +415,10 @@ class TypingAsteroids {
             displayTime: 0
         };
 
+        // Targeting system
+        this.targetedAsteroid = null;
+        this.matchingAsteroids = [];
+
         this.init();
     }
 
@@ -557,8 +563,8 @@ class TypingAsteroids {
      * Handle keyboard input
      */
     handleKeyDown(event) {
-        // Only prevent default for non-typing control keys
-        const controlKeys = ['Escape', 'F5', 'F12', 'ArrowLeft', 'ArrowRight', 'Digit1', 'Digit2', 'Digit3', 'Digit4'];
+        // Only prevent default for non-typing control keys (removed digits since they're typing keys)
+        const controlKeys = ['Escape', 'F1', 'F2', 'F3', 'F4', 'F5', 'F12', 'ArrowLeft', 'ArrowRight'];
 
         if (controlKeys.includes(event.code)) {
             event.preventDefault();
@@ -610,31 +616,46 @@ class TypingAsteroids {
                 // Verify ship centering
                 this.verifyShipCentering();
                 break;
-            case 'Digit1':
+            case 'F1':
                 // Point ship to 0 degrees (right)
                 if (this.ship) {
                     this.ship.setTargetRotation(0);
                 }
                 break;
-            case 'Digit2':
+            case 'F2':
                 // Point ship to 90 degrees (down)
                 if (this.ship) {
                     this.ship.setTargetRotation(90);
                 }
                 break;
-            case 'Digit3':
+            case 'F3':
                 // Point ship to 180 degrees (left)
                 if (this.ship) {
                     this.ship.setTargetRotation(180);
                 }
                 break;
-            case 'Digit4':
+            case 'F4':
                 // Point ship to 270 degrees (up)
                 if (this.ship) {
                     this.ship.setTargetRotation(270);
                 }
                 break;
             case 'KeyS':
+                // Manual spawn for testing
+                this.spawnAsteroid();
+                console.log(`Manual spawn: ${this.asteroids.length} asteroids on screen`);
+                break;
+            case 'KeyT':
+                // Test targeting - force target first asteroid
+                if (this.asteroids.length > 0) {
+                    this.targetedAsteroid = this.asteroids[0];
+                    console.log(`🧪 FORCED TARGET: ${this.targetedAsteroid.text} at (${this.targetedAsteroid.x}, ${this.targetedAsteroid.y})`);
+                    this.updateShipTargeting();
+                } else {
+                    console.log('No asteroids to target');
+                }
+                break;
+            case 'KeyR':
                 // Toggle rotation speed (fast/slow)
                 if (this.ship) {
                     const currentSpeed = this.ship.rotationSpeed;
@@ -680,6 +701,14 @@ class TypingAsteroids {
             this.frameCount = 0;
             this.gameLoop();
             console.log('Game started');
+
+            // Spawn a few asteroids immediately for testing
+            setTimeout(() => {
+                this.spawnAsteroid();
+                this.spawnAsteroid();
+                console.log(`🚀 Auto-spawned 2 asteroids for testing. Total asteroids: ${this.asteroids.length}`);
+                console.log(`📍 Ship at: (${this.ship?.x}, ${this.ship?.y})`);
+            }, 1000);
         }
     }
 
@@ -890,7 +919,8 @@ class TypingAsteroids {
         // Add character to input buffer
         this.addToInputBuffer(char, currentTime);
 
-        console.log(`Typed: "${char}" | Buffer: "${this.inputBuffer}"`);
+        console.log(`🎮 TYPED: "${char}" | Buffer: "${this.inputBuffer}" | Asteroids on screen: ${this.asteroids.length}`);
+        console.log(`🎯 Available asteroid texts: [${this.asteroids.map(a => a.text).join(', ')}]`);
     }
 
     /**
@@ -918,31 +948,48 @@ class TypingAsteroids {
      * Validate current input against asteroids
      */
     validateInput() {
+        console.log(`Validating input: "${this.inputBuffer}"`);
+
         if (this.inputBuffer.length === 0) {
+            this.clearTarget();
             this.clearInputFeedback();
             return;
         }
 
         // Find asteroids that match current input
-        const matchingAsteroids = this.findMatchingAsteroids(this.inputBuffer);
+        this.matchingAsteroids = this.findMatchingAsteroids(this.inputBuffer);
+        console.log(`Found ${this.matchingAsteroids.length} matching asteroids for "${this.inputBuffer}"`);
 
-        if (matchingAsteroids.length > 0) {
+        if (this.matchingAsteroids.length > 0) {
+            // Select the best target (closest to center for now)
+            this.selectBestTarget();
+
+            console.log(`Selected target: ${this.targetedAsteroid?.text}, matches: ${this.matchingAsteroids.length}`);
+
             // Check for exact matches first
-            const exactMatches = matchingAsteroids.filter(asteroid =>
+            const exactMatches = this.matchingAsteroids.filter(asteroid =>
                 asteroid.text.toLowerCase() === this.inputBuffer.toLowerCase()
             );
 
             if (exactMatches.length > 0) {
-                // Exact match found - handle destruction
-                this.handleAsteroidDestruction(exactMatches[0]);
+                // Exact match found - set as target but don't destroy yet
+                // The ship will rotate to face it, then we'll destroy it
+                this.setInputFeedback('correct', `Complete match: ${this.targetedAsteroid.text} - Ship targeting!`);
+
+                // Mark this asteroid for destruction after ship rotation
+                this.targetedAsteroid.markedForDestruction = true;
+
+                console.log(`✅ Exact match found: ${this.targetedAsteroid.text} - marked for destruction after targeting`);
                 return;
             }
 
             // Partial match found
-            this.setInputFeedback('correct', `Targeting: ${matchingAsteroids[0].text}`);
+            this.setInputFeedback('correct', `Targeting: ${this.targetedAsteroid.text}`);
         } else {
             // No matches found
+            this.clearTarget();
             this.setInputFeedback('incorrect', 'No target found');
+            console.log(`No asteroids match "${this.inputBuffer}"`);
         }
     }
 
@@ -953,6 +1000,59 @@ class TypingAsteroids {
         return this.asteroids.filter(asteroid =>
             asteroid.text.toLowerCase().startsWith(input.toLowerCase())
         );
+    }
+
+    /**
+     * Select the best target from matching asteroids
+     */
+    selectBestTarget() {
+        if (this.matchingAsteroids.length === 0) {
+            this.targetedAsteroid = null;
+            console.log('No matching asteroids, clearing target');
+            return;
+        }
+
+        // Priority 1: Exact matches
+        const exactMatches = this.matchingAsteroids.filter(asteroid =>
+            asteroid.text.toLowerCase() === this.inputBuffer.toLowerCase()
+        );
+
+        if (exactMatches.length > 0) {
+            this.targetedAsteroid = this.findClosestToCenter(exactMatches);
+            console.log(`Selected exact match target: "${this.targetedAsteroid.text}"`);
+            return;
+        }
+
+        // Priority 2: Closest to center among partial matches
+        this.targetedAsteroid = this.findClosestToCenter(this.matchingAsteroids);
+        console.log(`Selected partial match target: "${this.targetedAsteroid.text}" from ${this.matchingAsteroids.length} matches`);
+    }
+
+    /**
+     * Find asteroid closest to screen center
+     */
+    findClosestToCenter(asteroids) {
+        const centerX = this.displayWidth / 2;
+        const centerY = this.displayHeight / 2;
+
+        return asteroids.reduce((closest, asteroid) => {
+            const distToCenter = Math.sqrt(
+                Math.pow(asteroid.x - centerX, 2) + Math.pow(asteroid.y - centerY, 2)
+            );
+            const closestDistToCenter = Math.sqrt(
+                Math.pow(closest.x - centerX, 2) + Math.pow(closest.y - centerY, 2)
+            );
+
+            return distToCenter < closestDistToCenter ? asteroid : closest;
+        });
+    }
+
+    /**
+     * Clear current target
+     */
+    clearTarget() {
+        this.targetedAsteroid = null;
+        this.matchingAsteroids = [];
     }
 
     /**
@@ -967,7 +1067,8 @@ class TypingAsteroids {
             this.asteroids.splice(index, 1);
         }
 
-        // Clear input buffer
+        // Clear target and input
+        this.clearTarget();
         this.clearInputBuffer();
 
         // Set success feedback
@@ -1002,6 +1103,46 @@ class TypingAsteroids {
     updateInputFeedback(currentTime) {
         if (this.inputFeedback.displayTime > 0 && currentTime > this.inputFeedback.displayTime) {
             this.clearInputFeedback();
+        }
+    }
+
+    /**
+     * Update ship targeting and rotation
+     */
+    updateShipTargeting() {
+        if (!this.ship) {
+            console.log('No ship available for targeting');
+            return;
+        }
+
+        if (!this.targetedAsteroid) {
+            console.log('No targeted asteroid for ship rotation');
+            return;
+        }
+
+        // Calculate angle from ship to target
+        const dx = this.targetedAsteroid.x - this.ship.x;
+        const dy = this.targetedAsteroid.y - this.ship.y;
+        const targetAngle = Math.atan2(dy, dx) * 180 / Math.PI;
+
+        // Debug logging
+        console.log(`🎯 Targeting asteroid "${this.targetedAsteroid.text}" at (${this.targetedAsteroid.x.toFixed(0)}, ${this.targetedAsteroid.y.toFixed(0)})`);
+        console.log(`🚀 Ship at (${this.ship.x.toFixed(0)}, ${this.ship.y.toFixed(0)}), target angle: ${targetAngle.toFixed(1)}°`);
+        console.log(`⬆️ Current ship rotation: ${(this.ship.rotation * 180 / Math.PI).toFixed(1)}°, target: ${this.ship.targetRotation ? (this.ship.targetRotation * 180 / Math.PI).toFixed(1) : 'none'}°`);
+
+        // Set ship to rotate toward target
+        this.ship.setTargetRotation(targetAngle);
+        console.log(`✅ Set ship target rotation to ${targetAngle.toFixed(1)}°`);
+
+        // Check if ship is close enough to target rotation and asteroid is marked for destruction
+        const currentAngle = this.ship.rotation * 180 / Math.PI;
+        const angleDiff = Math.abs(targetAngle - currentAngle);
+        const normalizedAngleDiff = Math.min(angleDiff, 360 - angleDiff); // Handle wrap-around
+
+        if (this.targetedAsteroid.markedForDestruction && normalizedAngleDiff < 10) {
+            // Ship is close enough to target - destroy the asteroid
+            console.log(`🎯 Ship aligned with target (${normalizedAngleDiff.toFixed(1)}° diff) - destroying asteroid!`);
+            this.handleAsteroidDestruction(this.targetedAsteroid);
         }
     }
 
@@ -1052,8 +1193,9 @@ class TypingAsteroids {
      * Update game logic
      */
     update(deltaTime) {
-        // Update ship rotation
+        // Update ship rotation and targeting
         if (this.ship) {
+            this.updateShipTargeting();
             this.ship.update(deltaTime);
         }
 
@@ -1080,6 +1222,9 @@ class TypingAsteroids {
         this.asteroids.forEach(asteroid => {
             asteroid.draw(this.ctx);
             asteroid.drawText(this.ctx);
+
+            // Draw targeting indicators
+            this.drawTargetingIndicators(asteroid);
 
             // Draw collision bounds if enabled
             if (this.showCollisionBounds) {
@@ -1185,6 +1330,11 @@ class TypingAsteroids {
         this.ctx.fillText(`Input Buffer: "${this.inputBuffer}"`, 10, 265);
         this.ctx.fillText(`Feedback: ${this.inputFeedback.type}`, 10, 285);
 
+        // Targeting info
+        this.ctx.fillStyle = '#ffff00';
+        this.ctx.fillText(`Target: ${this.targetedAsteroid ? this.targetedAsteroid.text : 'None'}`, 10, 305);
+        this.ctx.fillText(`Matches: ${this.matchingAsteroids.length}`, 10, 325);
+
         this.ctx.restore();
     }
 
@@ -1256,6 +1406,61 @@ class TypingAsteroids {
             this.displayWidth / 2,
             this.displayHeight - 120
         );
+
+        this.ctx.restore();
+    }
+
+    /**
+     * Draw targeting indicators for asteroids
+     */
+    drawTargetingIndicators(asteroid) {
+        this.ctx.save();
+
+        // Check if this asteroid is the primary target
+        const isPrimaryTarget = this.targetedAsteroid === asteroid;
+
+        // Check if this asteroid is a partial match
+        const isPartialMatch = this.matchingAsteroids.includes(asteroid);
+
+        if (isPrimaryTarget) {
+            // Draw primary target indicator (bright highlight)
+            this.ctx.strokeStyle = '#00ff00'; // Bright green
+            this.ctx.lineWidth = 4;
+            this.ctx.beginPath();
+            this.ctx.arc(asteroid.x, asteroid.y, asteroid.size + 8, 0, Math.PI * 2);
+            this.ctx.stroke();
+
+            // Draw crosshair on primary target
+            this.ctx.strokeStyle = '#ffff00'; // Yellow crosshair
+            this.ctx.lineWidth = 2;
+            const crossSize = 15;
+
+            this.ctx.beginPath();
+            this.ctx.moveTo(asteroid.x - crossSize, asteroid.y);
+            this.ctx.lineTo(asteroid.x + crossSize, asteroid.y);
+            this.ctx.moveTo(asteroid.x, asteroid.y - crossSize);
+            this.ctx.lineTo(asteroid.x, asteroid.y + crossSize);
+            this.ctx.stroke();
+
+            // Draw targeting line from ship to asteroid
+            if (this.ship) {
+                this.ctx.strokeStyle = 'rgba(0, 255, 0, 0.5)';
+                this.ctx.lineWidth = 2;
+                this.ctx.setLineDash([5, 5]);
+                this.ctx.beginPath();
+                this.ctx.moveTo(this.ship.x, this.ship.y);
+                this.ctx.lineTo(asteroid.x, asteroid.y);
+                this.ctx.stroke();
+                this.ctx.setLineDash([]);
+            }
+        } else if (isPartialMatch) {
+            // Draw partial match indicator (dimmer highlight)
+            this.ctx.strokeStyle = 'rgba(0, 255, 0, 0.4)'; // Dim green
+            this.ctx.lineWidth = 2;
+            this.ctx.beginPath();
+            this.ctx.arc(asteroid.x, asteroid.y, asteroid.size + 5, 0, Math.PI * 2);
+            this.ctx.stroke();
+        }
 
         this.ctx.restore();
     }
