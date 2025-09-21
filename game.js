@@ -18,7 +18,20 @@ class TypingAsteroids {
      */
     init() {
         this.canvas = document.getElementById('game-canvas');
+
+        // Check for canvas support
+        if (!this.canvas || !this.canvas.getContext) {
+            this.showError('Canvas not supported by this browser.');
+            return;
+        }
+
         this.ctx = this.canvas.getContext('2d');
+
+        // Check for 2D context support
+        if (!this.ctx) {
+            this.showError('2D Canvas context not supported by this browser.');
+            return;
+        }
 
         this.setupCanvas();
         this.setupEventListeners();
@@ -27,35 +40,92 @@ class TypingAsteroids {
     }
 
     /**
+     * Show error message for unsupported browsers
+     */
+    showError(message) {
+        const container = document.getElementById('game-container');
+        container.innerHTML = `
+            <div style="text-align: center; color: #fff; font-family: Arial, sans-serif;">
+                <h2>Browser Not Supported</h2>
+                <p>${message}</p>
+                <p>Please use a modern browser like Chrome, Firefox, Safari, or Edge.</p>
+            </div>
+        `;
+        console.error(message);
+    }
+
+    /**
      * Set up canvas dimensions and properties
      */
     setupCanvas() {
         const dpr = window.devicePixelRatio || 1;
-        this.displayWidth = Math.min(window.innerWidth - 40, 1024);
-        this.displayHeight = Math.min(window.innerHeight - 40, 768);
+
+        // Calculate optimal canvas dimensions
+        const containerPadding = 40;
+        const maxWidth = 1024;
+        const maxHeight = 768;
+        const minWidth = 800;
+        const minHeight = 600;
+
+        // Get available space
+        const availableWidth = window.innerWidth - containerPadding;
+        const availableHeight = window.innerHeight - containerPadding;
+
+        // Calculate canvas dimensions maintaining aspect ratio
+        const targetRatio = maxWidth / maxHeight;
+        let canvasWidth = Math.min(availableWidth, maxWidth);
+        let canvasHeight = Math.min(availableHeight, maxHeight);
+
+        // Maintain aspect ratio
+        if (canvasWidth / canvasHeight > targetRatio) {
+            canvasWidth = canvasHeight * targetRatio;
+        } else {
+            canvasHeight = canvasWidth / targetRatio;
+        }
+
+        // Ensure minimum dimensions
+        canvasWidth = Math.max(canvasWidth, minWidth);
+        canvasHeight = Math.max(canvasHeight, minHeight);
+
+        // Apply device pixel ratio for crisp rendering
+        this.displayWidth = Math.round(canvasWidth);
+        this.displayHeight = Math.round(canvasHeight);
 
         this.canvas.width = this.displayWidth * dpr;
         this.canvas.height = this.displayHeight * dpr;
         this.canvas.style.width = this.displayWidth + 'px';
         this.canvas.style.height = this.displayHeight + 'px';
 
+        // Configure rendering context
         this.ctx.scale(dpr, dpr);
         this.ctx.imageSmoothingEnabled = true;
+        this.ctx.textBaseline = 'middle';
 
-        console.log(`Canvas initialized: ${this.displayWidth}x${this.displayHeight}`);
+        console.log(`Canvas initialized: ${this.displayWidth}x${this.displayHeight} (DPR: ${dpr})`);
     }
 
     /**
      * Set up event listeners
      */
     setupEventListeners() {
-        window.addEventListener('resize', () => this.handleResize());
+        // Throttled resize handler for better performance
+        let resizeTimeout;
+        window.addEventListener('resize', () => {
+            clearTimeout(resizeTimeout);
+            resizeTimeout = setTimeout(() => this.handleResize(), 100);
+        });
+
         window.addEventListener('keydown', (e) => this.handleKeyDown(e));
 
         document.addEventListener('visibilitychange', () => {
             if (document.hidden) {
                 this.pause();
             }
+        });
+
+        // Handle orientation change on mobile devices
+        window.addEventListener('orientationchange', () => {
+            setTimeout(() => this.handleResize(), 100);
         });
     }
 
@@ -64,6 +134,7 @@ class TypingAsteroids {
      */
     handleResize() {
         this.setupCanvas();
+        console.log('Canvas resized');
     }
 
     /**

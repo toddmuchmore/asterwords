@@ -26,13 +26,13 @@ This document breaks down the PRD into small, atomic tasks that can be implement
 ---
 
 ### TASK-002: Set up game canvas and container
-- [ ] **Task Completed**
+- [x] **Task Completed**
 **Description:** Create the main game canvas element and container with proper sizing.
 **Acceptance Criteria:**
-- [ ] Canvas element added to HTML with appropriate dimensions
-- [ ] Canvas responsive to window size (within reasonable bounds)
-- [ ] Basic dark space-themed background color applied
-- [ ] Canvas renders properly in all target browsers
+- [x] Canvas element added to HTML with appropriate dimensions
+- [x] Canvas responsive to window size (within reasonable bounds)
+- [x] Basic dark space-themed background color applied
+- [x] Canvas renders properly in all target browsers
 
 **Estimated Time:** 1 hour
 
