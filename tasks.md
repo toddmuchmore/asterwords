@@ -54,13 +54,13 @@ This document breaks down the PRD into small, atomic tasks that can be implement
 ## 🚢 Phase 2: Ship Implementation
 
 ### TASK-004: Create ship visual design
-- [ ] **Task Completed**
+- [x] **Task Completed**
 **Description:** Design and implement the ship graphics (either SVG or canvas drawing).
 **Acceptance Criteria:**
-- [ ] Ship has clear triangular or spaceship-like appearance
-- [ ] Ship is easily visible against dark background
-- [ ] Ship design is appropriate for target age group
-- [ ] Ship graphics are scalable/resolution independent
+- [x] Ship has clear triangular or spaceship-like appearance
+- [x] Ship is easily visible against dark background
+- [x] Ship design is appropriate for target age group
+- [x] Ship graphics are scalable/resolution independent
 
 **Estimated Time:** 2 hours
 

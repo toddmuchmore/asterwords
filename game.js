@@ -3,6 +3,84 @@
  * Educational typing game for children
  */
 
+/**
+ * Ship class for the player's ship
+ */
+class Ship {
+    constructor(x, y) {
+        this.x = x;
+        this.y = y;
+        this.rotation = 0; // Rotation in radians
+        this.size = 20; // Base size for scaling
+        this.color = '#00ccff'; // Bright cyan for visibility
+        this.outlineColor = '#ffffff'; // White outline
+        this.thrusterColor = '#ff6600'; // Orange thruster
+    }
+
+    /**
+     * Draw the ship
+     */
+    draw(ctx) {
+        ctx.save();
+
+        // Move to ship position and rotate
+        ctx.translate(this.x, this.y);
+        ctx.rotate(this.rotation);
+
+        // Draw ship body (triangular spaceship)
+        ctx.beginPath();
+        ctx.moveTo(this.size, 0); // Nose pointing right
+        ctx.lineTo(-this.size * 0.7, -this.size * 0.6); // Left wing
+        ctx.lineTo(-this.size * 0.4, 0); // Back center
+        ctx.lineTo(-this.size * 0.7, this.size * 0.6); // Right wing
+        ctx.closePath();
+
+        // Fill ship body
+        ctx.fillStyle = this.color;
+        ctx.fill();
+
+        // Draw white outline for visibility
+        ctx.strokeStyle = this.outlineColor;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Draw cockpit window
+        ctx.beginPath();
+        ctx.arc(this.size * 0.3, 0, this.size * 0.25, 0, Math.PI * 2);
+        ctx.fillStyle = '#4488ff'; // Lighter blue for cockpit
+        ctx.fill();
+        ctx.strokeStyle = this.outlineColor;
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        // Draw wing details
+        ctx.strokeStyle = this.outlineColor;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(-this.size * 0.2, -this.size * 0.3);
+        ctx.lineTo(-this.size * 0.6, -this.size * 0.4);
+        ctx.moveTo(-this.size * 0.2, this.size * 0.3);
+        ctx.lineTo(-this.size * 0.6, this.size * 0.4);
+        ctx.stroke();
+
+        ctx.restore();
+    }
+
+    /**
+     * Set rotation angle (in degrees, converted to radians)
+     */
+    setRotation(degrees) {
+        this.rotation = degrees * Math.PI / 180;
+    }
+
+    /**
+     * Get rotation in degrees
+     */
+    getRotationDegrees() {
+        return this.rotation * 180 / Math.PI;
+    }
+}
+
 class TypingAsteroids {
     constructor() {
         this.canvas = null;
@@ -21,6 +99,9 @@ class TypingAsteroids {
         // Target FPS (60 FPS = ~16.67ms per frame)
         this.targetFPS = 60;
         this.targetFrameTime = 1000 / this.targetFPS;
+
+        // Game objects
+        this.ship = null;
 
         this.init();
     }
@@ -113,6 +194,9 @@ class TypingAsteroids {
         this.ctx.imageSmoothingEnabled = true;
         this.ctx.textBaseline = 'middle';
 
+        // Initialize ship at center of canvas
+        this.ship = new Ship(this.displayWidth / 2, this.displayHeight / 2);
+
         console.log(`Canvas initialized: ${this.displayWidth}x${this.displayHeight} (DPR: ${dpr})`);
     }
 
@@ -154,7 +238,7 @@ class TypingAsteroids {
      */
     handleKeyDown(event) {
         // Only prevent default for non-typing control keys
-        const controlKeys = ['Escape', 'F5', 'F12'];
+        const controlKeys = ['Escape', 'F5', 'F12', 'ArrowLeft', 'ArrowRight'];
 
         if (controlKeys.includes(event.code)) {
             event.preventDefault();
@@ -178,6 +262,18 @@ class TypingAsteroids {
                 // F5 to restart (standard web refresh key)
                 this.stop();
                 setTimeout(() => this.start(), 100);
+                break;
+            case 'ArrowLeft':
+                // Test ship rotation (left)
+                if (this.ship) {
+                    this.ship.setRotation(this.ship.getRotationDegrees() - 15);
+                }
+                break;
+            case 'ArrowRight':
+                // Test ship rotation (right)
+                if (this.ship) {
+                    this.ship.setRotation(this.ship.getRotationDegrees() + 15);
+                }
                 break;
             default:
                 // Only log alphanumeric keys for typing gameplay
@@ -310,6 +406,11 @@ class TypingAsteroids {
         // Draw stars background
         this.drawStars();
 
+        // Draw ship
+        if (this.ship) {
+            this.ship.draw(this.ctx);
+        }
+
         // Render placeholder text
         this.ctx.fillStyle = '#fff';
         this.ctx.font = '24px Arial';
@@ -317,14 +418,14 @@ class TypingAsteroids {
         this.ctx.fillText(
             'Typing Asteroids - Ready to Play!',
             this.displayWidth / 2,
-            this.displayHeight / 2 - 40
+            this.displayHeight / 2 - 80
         );
 
         // Render control instructions
         this.ctx.font = '14px Arial';
         this.ctx.fillStyle = '#aaa';
         this.ctx.fillText(
-            'Dev Controls: ESC=Pause/Resume | F12=Toggle FPS | F5=Restart',
+            'Dev Controls: ESC=Pause/Resume | F12=Toggle FPS | F5=Restart | ←→=Rotate Ship',
             this.displayWidth / 2,
             this.displayHeight / 2 + 20
         );
