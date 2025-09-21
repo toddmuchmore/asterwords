@@ -536,6 +536,16 @@ class Ship {
     }
 }
 
+/**
+ * Game states enum
+ */
+const GameState = {
+    START_SCREEN: 'start_screen',
+    PLAYING: 'playing',
+    PAUSED: 'paused',
+    GAME_OVER: 'game_over'
+};
+
 class TypingAsteroids {
     constructor() {
         this.canvas = null;
@@ -543,6 +553,9 @@ class TypingAsteroids {
         this.gameRunning = false;
         this.lastTime = 0;
         this.animationId = null;
+
+        // Game state management
+        this.gameState = GameState.START_SCREEN;
 
         // FPS tracking
         this.fps = 0;
@@ -718,6 +731,9 @@ class TypingAsteroids {
 
         window.addEventListener('keydown', (e) => this.handleKeyDown(e));
 
+        // Handle clicks for start screen
+        this.canvas.addEventListener('click', (e) => this.handleClick(e));
+
         document.addEventListener('visibilitychange', () => {
             if (document.hidden) {
                 this.pause();
@@ -742,15 +758,24 @@ class TypingAsteroids {
      * Handle keyboard input
      */
     handleKeyDown(event) {
+        // Handle start screen controls
+        if (this.gameState === GameState.START_SCREEN) {
+            if (event.code === 'Space') {
+                event.preventDefault();
+                this.startGame();
+                return;
+            }
+        }
+
         // Only prevent default for non-typing control keys (removed digits since they're typing keys)
-        const controlKeys = ['Escape', 'F1', 'F2', 'F3', 'F4', 'F5', 'F12', 'ArrowLeft', 'ArrowRight'];
+        const controlKeys = ['Escape', 'F1', 'F2', 'F3', 'F4', 'F5', 'F12', 'ArrowLeft', 'ArrowRight', 'Space'];
 
         if (controlKeys.includes(event.code)) {
             event.preventDefault();
         }
 
-        // Handle typing input for gameplay
-        if (this.isTypingKey(event)) {
+        // Handle typing input for gameplay (only when playing)
+        if (this.gameState === GameState.PLAYING && this.isTypingKey(event)) {
             this.handleTypingInput(event);
             return;
         }
@@ -875,7 +900,17 @@ class TypingAsteroids {
     }
 
     /**
-     * Start the game
+     * Handle mouse clicks
+     */
+    handleClick(event) {
+        // Handle click to start game from start screen
+        if (this.gameState === GameState.START_SCREEN) {
+            this.startGame();
+        }
+    }
+
+    /**
+     * Start the game loop (but not necessarily gameplay)
      */
     start() {
         if (!this.gameRunning) {
@@ -884,16 +919,65 @@ class TypingAsteroids {
             this.lastFpsUpdate = this.lastTime;
             this.frameCount = 0;
             this.gameLoop();
-            console.log('Game started');
+            console.log('Game loop started');
+        }
+    }
 
-            // Spawn a few asteroids immediately for testing
+    /**
+     * Start actual gameplay (transition from start screen to playing)
+     */
+    startGame() {
+        if (this.gameState === GameState.START_SCREEN) {
+            this.gameState = GameState.PLAYING;
+            this.resetGame();
+            console.log('Game started - transitioning to playing state');
+
+            // Spawn initial asteroids after a brief delay
             setTimeout(() => {
                 this.spawnAsteroid();
                 this.spawnAsteroid();
-                console.log(`🚀 Auto-spawned 2 asteroids for testing. Total asteroids: ${this.asteroids.length}`);
+                console.log(`🚀 Auto-spawned 2 asteroids for gameplay. Total asteroids: ${this.asteroids.length}`);
                 console.log(`📍 Ship at: (${this.ship?.x}, ${this.ship?.y})`);
             }, 1000);
         }
+    }
+
+    /**
+     * Reset game state to initial values
+     */
+    resetGame() {
+        // Clear all game objects
+        this.asteroids = [];
+        this.projectiles = [];
+        this.particles = [];
+
+        // Reset game state
+        this.score = 0;
+        this.lives = this.maxLives;
+        this.currentLevel = 1;
+        this.gameOver = false;
+        this.lastLevelUpScore = 0;
+
+        // Reset input and targeting
+        this.inputBuffer = '';
+        this.targetedAsteroid = null;
+        this.matchingAsteroids = [];
+        this.inputFeedback = {
+            type: 'none',
+            message: '',
+            displayTime: 0
+        };
+
+        // Reset scoring stats
+        this.totalTyped = 0;
+        this.correctStrikes = 0;
+        this.missedAsteroids = 0;
+
+        // Reset spawning
+        this.lastSpawnTime = 0;
+        this.spawningEnabled = true;
+
+        console.log('Game state reset');
     }
 
     /**
@@ -1611,14 +1695,13 @@ class TypingAsteroids {
         // Always update FPS counter and render, even when paused
         this.updateFPS(currentTime);
 
-        // Only update game logic when running
-        if (this.gameRunning) {
+        // Only update game logic when playing
+        if (this.gameRunning && this.gameState === GameState.PLAYING) {
             this.update(deltaTime);
             this.updateAsteroidSpawning(currentTime);
+            // Update input feedback only during gameplay
+            this.updateInputFeedback(currentTime);
         }
-
-        // Always update input feedback (even when paused)
-        this.updateInputFeedback(currentTime);
 
         // Always clear and render (so we can see pause state)
         this.clear();
@@ -1674,6 +1757,97 @@ class TypingAsteroids {
      * Render the game
      */
     render() {
+        switch (this.gameState) {
+            case GameState.START_SCREEN:
+                this.renderStartScreen();
+                break;
+            case GameState.PLAYING:
+                this.renderGameplay();
+                break;
+            case GameState.PAUSED:
+                this.renderGameplay();
+                this.renderPauseOverlay();
+                break;
+            case GameState.GAME_OVER:
+                this.renderGameplay();
+                this.renderGameOverScreen();
+                break;
+            default:
+                this.renderGameplay();
+        }
+
+        // Draw FPS counter if enabled
+        if (this.showFPS) {
+            this.drawFPS();
+        }
+    }
+
+    /**
+     * Render the start screen
+     */
+    renderStartScreen() {
+        // Draw stars background
+        this.drawStars();
+
+        // Main title
+        this.ctx.save();
+        this.ctx.font = 'bold 48px Arial';
+        this.ctx.fillStyle = '#00ffff';
+        this.ctx.textAlign = 'center';
+        this.ctx.fillText(
+            'TYPING ASTEROIDS',
+            this.displayWidth / 2,
+            this.displayHeight / 2 - 120
+        );
+
+        // Subtitle
+        this.ctx.font = '24px Arial';
+        this.ctx.fillStyle = '#ffff00';
+        this.ctx.fillText(
+            'Learn to Type by Destroying Asteroids!',
+            this.displayWidth / 2,
+            this.displayHeight / 2 - 80
+        );
+
+        // Instructions
+        this.ctx.font = '18px Arial';
+        this.ctx.fillStyle = '#ffffff';
+        this.ctx.fillText(
+            'Type the letters on asteroids to destroy them',
+            this.displayWidth / 2,
+            this.displayHeight / 2 - 20
+        );
+        this.ctx.fillText(
+            'Prevent asteroids from reaching the center!',
+            this.displayWidth / 2,
+            this.displayHeight / 2 + 10
+        );
+
+        // Age group indicator
+        this.ctx.font = '16px Arial';
+        this.ctx.fillStyle = '#aaaaaa';
+        this.ctx.fillText(
+            'Perfect for ages 6-12',
+            this.displayWidth / 2,
+            this.displayHeight / 2 + 50
+        );
+
+        // Start instructions
+        this.ctx.font = 'bold 24px Arial';
+        this.ctx.fillStyle = '#00ff00';
+        this.ctx.fillText(
+            'Press SPACEBAR or CLICK to Start!',
+            this.displayWidth / 2,
+            this.displayHeight / 2 + 100
+        );
+
+        this.ctx.restore();
+    }
+
+    /**
+     * Render the main gameplay
+     */
+    renderGameplay() {
         // Draw stars background
         this.drawStars();
 
@@ -1719,40 +1893,6 @@ class TypingAsteroids {
             }
         }
 
-        // Render placeholder text
-        this.ctx.fillStyle = '#fff';
-        this.ctx.font = '24px Arial';
-        this.ctx.textAlign = 'center';
-        this.ctx.fillText(
-            'Typing Asteroids - Type letters to destroy asteroids!',
-            this.displayWidth / 2,
-            this.displayHeight / 2 - 80
-        );
-
-        // Render control instructions
-        this.ctx.font = '11px Arial';
-        this.ctx.fillStyle = '#aaa';
-        this.ctx.fillText(
-            'Dev Controls: ESC=Pause/Resume | F12=Toggle FPS | F5=Restart | ←→=Rotate | 1234=Point Direction',
-            this.displayWidth / 2,
-            this.displayHeight / 2 + 20
-        );
-        this.ctx.fillText(
-            'C=Collision | V=Verify | S=Speed | A=Spawning | X=Clear | Z=Spawn | Backspace=Clear Input',
-            this.displayWidth / 2,
-            this.displayHeight / 2 + 35
-        );
-
-        // Show game state
-        this.ctx.font = '16px Arial';
-        this.ctx.fillStyle = this.gameRunning ? '#00ff00' : '#ff0000';
-        const stateText = this.gameRunning ? 'RUNNING' : 'PAUSED';
-        this.ctx.fillText(
-            `Game State: ${stateText}`,
-            this.displayWidth / 2,
-            this.displayHeight / 2 + 50
-        );
-
         // Show input buffer
         this.drawInputDisplay();
 
@@ -1767,11 +1907,81 @@ class TypingAsteroids {
 
         // Draw lives display (always visible)
         this.drawLivesDisplay();
+    }
 
-        // Draw FPS counter if enabled
-        if (this.showFPS) {
-            this.drawFPS();
-        }
+    /**
+     * Render pause overlay
+     */
+    renderPauseOverlay() {
+        // Semi-transparent overlay
+        this.ctx.save();
+        this.ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
+        this.ctx.fillRect(0, 0, this.displayWidth, this.displayHeight);
+
+        // Pause text
+        this.ctx.font = 'bold 48px Arial';
+        this.ctx.fillStyle = '#ffff00';
+        this.ctx.textAlign = 'center';
+        this.ctx.fillText(
+            'PAUSED',
+            this.displayWidth / 2,
+            this.displayHeight / 2 - 20
+        );
+
+        this.ctx.font = '24px Arial';
+        this.ctx.fillStyle = '#ffffff';
+        this.ctx.fillText(
+            'Press ESC to Resume',
+            this.displayWidth / 2,
+            this.displayHeight / 2 + 30
+        );
+
+        this.ctx.restore();
+    }
+
+    /**
+     * Render game over screen
+     */
+    renderGameOverScreen() {
+        // Semi-transparent overlay
+        this.ctx.save();
+        this.ctx.fillStyle = 'rgba(0, 0, 0, 0.8)';
+        this.ctx.fillRect(0, 0, this.displayWidth, this.displayHeight);
+
+        // Game Over text
+        this.ctx.font = 'bold 48px Arial';
+        this.ctx.fillStyle = '#ff0000';
+        this.ctx.textAlign = 'center';
+        this.ctx.fillText(
+            'GAME OVER',
+            this.displayWidth / 2,
+            this.displayHeight / 2 - 60
+        );
+
+        // Final score
+        this.ctx.font = '24px Arial';
+        this.ctx.fillStyle = '#ffffff';
+        this.ctx.fillText(
+            `Final Score: ${this.score}`,
+            this.displayWidth / 2,
+            this.displayHeight / 2 - 10
+        );
+        this.ctx.fillText(
+            `Level Reached: ${this.currentLevel}`,
+            this.displayWidth / 2,
+            this.displayHeight / 2 + 20
+        );
+
+        // Restart instructions
+        this.ctx.font = '20px Arial';
+        this.ctx.fillStyle = '#00ff00';
+        this.ctx.fillText(
+            'Press F5 to Restart',
+            this.displayWidth / 2,
+            this.displayHeight / 2 + 70
+        );
+
+        this.ctx.restore();
     }
 
     /**
@@ -2169,7 +2379,7 @@ class TypingAsteroids {
 document.addEventListener('DOMContentLoaded', () => {
     const game = new TypingAsteroids();
 
-    // Auto-start for testing (will be removed when start screen is implemented)
+    // Start the game loop (shows start screen initially)
     game.start();
 
     // Make game globally accessible for debugging
