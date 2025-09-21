@@ -501,13 +501,13 @@ This document breaks down the PRD into small, atomic tasks that can be implement
 ---
 
 ### TASK-037: Add background audio
-- [ ] **Task Completed**
+- [x] **Task Completed**
 **Description:** Implement subtle background music or ambient space sounds.
 **Acceptance Criteria:**
-- [ ] Background audio enhances but doesn't distract
-- [ ] Volume is appropriate for educational setting
-- [ ] Audio loops seamlessly
-- [ ] Can be disabled completely
+- [x] Background audio enhances but doesn't distract
+- [x] Volume is appropriate for educational setting
+- [x] Audio loops seamlessly
+- [x] Can be disabled completely
 
 **Estimated Time:** 2 hours
 

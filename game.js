@@ -621,6 +621,9 @@ class TypingAsteroids {
         this.audioContext = null;
         this.audioEnabled = true;
         this.volume = 0.3; // Default volume (30%)
+        this.backgroundAudioEnabled = true;
+        this.backgroundVolume = 0.1; // Very subtle background (10%)
+        this.backgroundNodes = null; // Will hold background audio nodes
 
         // Text complexity system for educational progression
         this.textData = {
@@ -919,6 +922,13 @@ class TypingAsteroids {
                     this.toggleAudio();
                 }
                 break;
+            case 'KeyB':
+                // Toggle background audio (only when Ctrl is held to avoid typing conflicts)
+                if (event.ctrlKey) {
+                    event.preventDefault();
+                    this.toggleBackgroundAudio();
+                }
+                break;
             case 'KeyA':
                 // Toggle asteroid spawning
                 this.toggleAsteroidSpawning();
@@ -982,6 +992,9 @@ class TypingAsteroids {
             this.resetGame();
             console.log('Game started - transitioning to playing state');
 
+            // Start background audio
+            this.startBackgroundAudio();
+
             // Spawn initial asteroids after a brief delay
             setTimeout(() => {
                 this.spawnAsteroid();
@@ -1039,6 +1052,9 @@ class TypingAsteroids {
         this.gameOver = true;
         console.log('Game Over! Final score:', this.score, 'Level reached:', this.currentLevel);
 
+        // Stop background audio
+        this.stopBackgroundAudio();
+
         // Check if this is a high score and save it
         const accuracy = this.getAccuracy();
         this.isNewHighScore = this.isHighScore(this.score);
@@ -1063,6 +1079,9 @@ class TypingAsteroids {
         console.log('Restarting game...');
         this.gameState = GameState.PLAYING;
         this.resetGame();
+
+        // Start background audio
+        this.startBackgroundAudio();
 
         // Spawn initial asteroids after a brief delay
         setTimeout(() => {
@@ -1222,6 +1241,15 @@ class TypingAsteroids {
      */
     toggleAudio() {
         this.audioEnabled = !this.audioEnabled;
+
+        if (!this.audioEnabled) {
+            // Stop background audio when muting all audio
+            this.stopBackgroundAudio();
+        } else if (this.gameState === GameState.PLAYING) {
+            // Restart background audio when unmuting during gameplay
+            this.startBackgroundAudio();
+        }
+
         console.log(`Audio: ${this.audioEnabled ? 'ON' : 'OFF'}`);
         return this.audioEnabled;
     }
@@ -1235,11 +1263,133 @@ class TypingAsteroids {
     }
 
     /**
+     * Start ambient background audio
+     */
+    startBackgroundAudio() {
+        if (!this.audioEnabled || !this.backgroundAudioEnabled || !this.audioContext || this.backgroundNodes) {
+            return; // Already playing or audio disabled
+        }
+
+        try {
+            // Create multiple layers for rich ambient sound
+            this.backgroundNodes = {
+                oscillators: [],
+                gainNodes: [],
+                masterGain: this.audioContext.createGain()
+            };
+
+            // Master gain node
+            this.backgroundNodes.masterGain.connect(this.audioContext.destination);
+            this.backgroundNodes.masterGain.gain.setValueAtTime(this.backgroundVolume, this.audioContext.currentTime);
+
+            // Layer 1: Deep space drone (very low frequency)
+            const drone1 = this.audioContext.createOscillator();
+            const droneGain1 = this.audioContext.createGain();
+            drone1.frequency.setValueAtTime(40, this.audioContext.currentTime);
+            drone1.type = 'sine';
+            droneGain1.gain.setValueAtTime(0.3, this.audioContext.currentTime);
+            drone1.connect(droneGain1);
+            droneGain1.connect(this.backgroundNodes.masterGain);
+
+            // Layer 2: Mid-range ambience
+            const drone2 = this.audioContext.createOscillator();
+            const droneGain2 = this.audioContext.createGain();
+            drone2.frequency.setValueAtTime(80, this.audioContext.currentTime);
+            drone2.type = 'triangle';
+            droneGain2.gain.setValueAtTime(0.2, this.audioContext.currentTime);
+            drone2.connect(droneGain2);
+            droneGain2.connect(this.backgroundNodes.masterGain);
+
+            // Layer 3: High-frequency shimmer with slow LFO
+            const shimmer = this.audioContext.createOscillator();
+            const shimmerGain = this.audioContext.createGain();
+            const lfo = this.audioContext.createOscillator();
+            const lfoGain = this.audioContext.createGain();
+
+            shimmer.frequency.setValueAtTime(220, this.audioContext.currentTime);
+            shimmer.type = 'sine';
+            lfo.frequency.setValueAtTime(0.3, this.audioContext.currentTime); // Slow modulation
+            lfo.type = 'sine';
+
+            lfoGain.gain.setValueAtTime(0.05, this.audioContext.currentTime);
+            shimmerGain.gain.setValueAtTime(0.15, this.audioContext.currentTime);
+
+            lfo.connect(lfoGain);
+            lfoGain.connect(shimmerGain.gain);
+            shimmer.connect(shimmerGain);
+            shimmerGain.connect(this.backgroundNodes.masterGain);
+
+            // Store references and start
+            this.backgroundNodes.oscillators = [drone1, drone2, shimmer, lfo];
+            this.backgroundNodes.gainNodes = [droneGain1, droneGain2, shimmerGain, lfoGain];
+
+            // Start all oscillators
+            const now = this.audioContext.currentTime;
+            this.backgroundNodes.oscillators.forEach(osc => osc.start(now));
+
+            console.log('Background ambient audio started');
+        } catch (error) {
+            console.warn('Error starting background audio:', error);
+            this.backgroundNodes = null;
+        }
+    }
+
+    /**
+     * Stop background audio
+     */
+    stopBackgroundAudio() {
+        if (this.backgroundNodes && this.backgroundNodes.oscillators) {
+            try {
+                this.backgroundNodes.oscillators.forEach(osc => {
+                    osc.stop();
+                });
+                this.backgroundNodes = null;
+                console.log('Background audio stopped');
+            } catch (error) {
+                console.warn('Error stopping background audio:', error);
+            }
+        }
+    }
+
+    /**
+     * Toggle background audio on/off
+     */
+    toggleBackgroundAudio() {
+        this.backgroundAudioEnabled = !this.backgroundAudioEnabled;
+
+        if (this.backgroundAudioEnabled && this.gameState === GameState.PLAYING) {
+            this.startBackgroundAudio();
+        } else {
+            this.stopBackgroundAudio();
+        }
+
+        console.log(`Background Audio: ${this.backgroundAudioEnabled ? 'ON' : 'OFF'}`);
+        return this.backgroundAudioEnabled;
+    }
+
+    /**
+     * Set background audio volume (0.0 to 1.0)
+     */
+    setBackgroundVolume(volume) {
+        this.backgroundVolume = Math.max(0, Math.min(1, volume));
+
+        if (this.backgroundNodes && this.backgroundNodes.masterGain) {
+            this.backgroundNodes.masterGain.gain.setValueAtTime(
+                this.backgroundVolume,
+                this.audioContext.currentTime
+            );
+        }
+
+        console.log(`Background volume set to: ${Math.round(this.backgroundVolume * 100)}%`);
+    }
+
+    /**
      * Pause the game
      */
     pause() {
         if (this.gameState === GameState.PLAYING) {
             this.gameState = GameState.PAUSED;
+            this.stopBackgroundAudio(); // Stop background audio when paused
             console.log('Game paused');
         }
     }
@@ -1251,6 +1401,7 @@ class TypingAsteroids {
         if (this.gameState === GameState.PAUSED) {
             this.gameState = GameState.PLAYING;
             this.lastTime = performance.now(); // Reset timing to prevent time jump
+            this.startBackgroundAudio(); // Restart background audio when resumed
             console.log('Game resumed');
         }
     }
