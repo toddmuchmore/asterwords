@@ -735,7 +735,7 @@ class TypingAsteroids {
         this.canvas.addEventListener('click', (e) => this.handleClick(e));
 
         document.addEventListener('visibilitychange', () => {
-            if (document.hidden) {
+            if (document.hidden && this.gameState === GameState.PLAYING) {
                 this.pause();
             }
         });
@@ -767,6 +767,15 @@ class TypingAsteroids {
             }
         }
 
+        // Handle pause screen controls
+        if (this.gameState === GameState.PAUSED) {
+            if (event.code === 'Space' || event.code === 'Escape') {
+                event.preventDefault();
+                this.resume();
+                return;
+            }
+        }
+
         // Only prevent default for non-typing control keys (removed digits since they're typing keys)
         const controlKeys = ['Escape', 'F1', 'F2', 'F3', 'F4', 'F5', 'F12', 'ArrowLeft', 'ArrowRight', 'Space'];
 
@@ -784,9 +793,9 @@ class TypingAsteroids {
         switch (event.code) {
             case 'Escape':
                 // ESC for pause/resume (won't conflict with typing)
-                if (this.gameRunning) {
+                if (this.gameState === GameState.PLAYING) {
                     this.pause();
-                } else {
+                } else if (this.gameState === GameState.PAUSED) {
                     this.resume();
                 }
                 break;
@@ -984,9 +993,8 @@ class TypingAsteroids {
      * Pause the game
      */
     pause() {
-        if (this.gameRunning) {
-            this.gameRunning = false;
-            // Don't cancel animation frame - keep rendering to show pause state
+        if (this.gameState === GameState.PLAYING) {
+            this.gameState = GameState.PAUSED;
             console.log('Game paused');
         }
     }
@@ -995,10 +1003,9 @@ class TypingAsteroids {
      * Resume the game
      */
     resume() {
-        if (!this.gameRunning) {
-            this.gameRunning = true;
-            this.lastTime = performance.now();
-            // Don't start new loop - it's already running
+        if (this.gameState === GameState.PAUSED) {
+            this.gameState = GameState.PLAYING;
+            this.lastTime = performance.now(); // Reset timing to prevent time jump
             console.log('Game resumed');
         }
     }
@@ -1795,7 +1802,7 @@ class TypingAsteroids {
         this.ctx.fillStyle = '#00ffff';
         this.ctx.textAlign = 'center';
         this.ctx.fillText(
-            'TYPING ASTEROIDS',
+            'ASTERWORDS',
             this.displayWidth / 2,
             this.displayHeight / 2 - 120
         );
@@ -1823,22 +1830,13 @@ class TypingAsteroids {
             this.displayHeight / 2 + 10
         );
 
-        // Age group indicator
-        this.ctx.font = '16px Arial';
-        this.ctx.fillStyle = '#aaaaaa';
-        this.ctx.fillText(
-            'Perfect for ages 6-12',
-            this.displayWidth / 2,
-            this.displayHeight / 2 + 50
-        );
-
         // Start instructions
         this.ctx.font = 'bold 24px Arial';
         this.ctx.fillStyle = '#00ff00';
         this.ctx.fillText(
             'Press SPACEBAR or CLICK to Start!',
             this.displayWidth / 2,
-            this.displayHeight / 2 + 100
+            this.displayHeight / 2 + 70
         );
 
         this.ctx.restore();
@@ -1923,17 +1921,27 @@ class TypingAsteroids {
         this.ctx.fillStyle = '#ffff00';
         this.ctx.textAlign = 'center';
         this.ctx.fillText(
-            'PAUSED',
+            '⏸️ PAUSED',
             this.displayWidth / 2,
-            this.displayHeight / 2 - 20
+            this.displayHeight / 2 - 40
         );
 
+        // Instructions
         this.ctx.font = '24px Arial';
         this.ctx.fillStyle = '#ffffff';
         this.ctx.fillText(
-            'Press ESC to Resume',
+            'Press ESC or SPACEBAR to Resume',
             this.displayWidth / 2,
-            this.displayHeight / 2 + 30
+            this.displayHeight / 2 + 10
+        );
+
+        // Friendly reminder
+        this.ctx.font = '18px Arial';
+        this.ctx.fillStyle = '#aaaaaa';
+        this.ctx.fillText(
+            'Take your time! The asteroids will wait for you.',
+            this.displayWidth / 2,
+            this.displayHeight / 2 + 50
         );
 
         this.ctx.restore();
