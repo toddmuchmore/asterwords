@@ -23,8 +23,8 @@ No compilation, bundling, or dependency installation required - it's a static HT
 - `index.html` - Entry point with canvas element
 - `game.js` - Main game implementation (~1900 lines)
 - `styles.css` - Game styling and responsive design
-- `PRODUCT_REQUIREMENTS.md` - Detailed game specifications
-- `tasks.md` - Development task breakdown and progress tracking
+- `docs/PRODUCT_REQUIREMENTS.md` - Detailed game specifications
+- `docs/tasks.md` - Development task breakdown and progress tracking
 
 ### Core Game Architecture
 
