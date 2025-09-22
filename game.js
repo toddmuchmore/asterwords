@@ -565,7 +565,7 @@ class TypingAsteroids {
         this.fps = 0;
         this.frameCount = 0;
         this.lastFpsUpdate = 0;
-        this.showFPS = true; // Can be toggled for debugging
+        this.showFPS = false; // Hidden by default, toggle with F12
         this.actualFrameTime = 0; // Track actual frame time
 
         // Target FPS (60 FPS = ~16.67ms per frame)
