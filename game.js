@@ -1691,23 +1691,23 @@ class TypingAsteroids {
     adjustDifficultyForLevel() {
         // Adjust spawn rate based on level (faster spawning at higher levels)
         const baseSpawnRate = 2000; // Base spawn rate in milliseconds
-        const reductionPerLevel = 75; // Reduce spawn time by 75ms per level (more noticeable)
-        const minSpawnRate = 600; // Minimum spawn rate (very fast)
+        const reductionPerLevel = 40; // Reduce spawn time by 40ms per level (gentle increase)
+        const minSpawnRate = 800; // Minimum spawn rate (reasonable minimum)
 
         this.spawnRate = Math.max(minSpawnRate, baseSpawnRate - (this.currentLevel - 1) * reductionPerLevel);
 
         // Adjust asteroid speed based on level
         const baseSpeed = 50; // Base speed in pixels per second
-        const speedIncreasePerLevel = 12; // Increase speed by 12 pixels/second per level (more noticeable)
-        const maxSpeed = 200; // Higher maximum speed cap
+        const speedIncreasePerLevel = 5; // Increase speed by 5 pixels/second per level (gentle increase)
+        const maxSpeed = 150; // Moderate maximum speed cap
 
         this.asteroidSpeed = Math.min(maxSpeed, baseSpeed + (this.currentLevel - 1) * speedIncreasePerLevel);
 
         // Spawn additional asteroids for higher levels to increase challenge
-        if (this.currentLevel >= 3) {
-            const bonusAsteroids = Math.floor((this.currentLevel - 2) / 2); // 1 extra per 2 levels starting at level 3
-            for (let i = 0; i < bonusAsteroids && i < 3; i++) { // Max 3 bonus asteroids
-                setTimeout(() => this.spawnAsteroid(), 400 + (i * 250)); // Faster staggered spawning
+        if (this.currentLevel >= 5) {
+            const bonusAsteroids = Math.floor((this.currentLevel - 4) / 3); // 1 extra per 3 levels starting at level 5
+            for (let i = 0; i < bonusAsteroids && i < 2; i++) { // Max 2 bonus asteroids
+                setTimeout(() => this.spawnAsteroid(), 600 + (i * 400)); // More spaced out spawning
             }
         }
 
