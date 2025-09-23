@@ -1743,6 +1743,9 @@ class TypingAsteroids {
         this.lives--;
         console.log(`💔 Life lost! Lives remaining: ${this.lives}`);
 
+        // Play explosion sound for life lost
+        this.playExplosionSound();
+
         // Check for game over
         if (this.lives <= 0) {
             this.handleGameOver();
