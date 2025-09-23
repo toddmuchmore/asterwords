@@ -4,8 +4,7 @@
 
 Perfect for children learning to type, Asterwords combines space-themed action with progressive typing challenges. Choose your difficulty rank from Cadet to Admiral and watch your typing skills improve as you defend Earth from incoming asteroids.
 
-## 🎮 [Play Now!](https://your-game-url.pages.dev)
-*Deploy to Cloudflare Pages and add your URL here*
+## 🎮 [Play Now!](https://asterwords.toddmuchmore.org)
 
 ## ✨ Features
 
