@@ -537,6 +537,72 @@ class Ship {
 }
 
 /**
+ * Large explosion particle for dramatic game over effect
+ */
+class ExplosionParticle {
+    constructor(x, y, color) {
+        this.x = x;
+        this.y = y;
+        this.size = Math.random() * 10 + 5; // 5-15 pixels
+        this.color = color;
+        this.life = 1.0; // Full life
+        this.maxLife = 1.0;
+        this.decay = 0.3 + Math.random() * 0.2; // 0.3-0.5 decay rate
+
+        // Dramatic explosion velocity
+        const angle = Math.random() * Math.PI * 2;
+        const speed = Math.random() * 300 + 100; // 100-400 pixels/second
+        this.vx = Math.cos(angle) * speed;
+        this.vy = Math.sin(angle) * speed;
+
+        // Gravity and drag for realistic effect
+        this.gravity = 50; // Slight downward pull
+        this.drag = 0.98; // Air resistance
+    }
+
+    update(deltaTime) {
+        const deltaSeconds = deltaTime / 1000;
+
+        // Apply physics
+        this.vx *= this.drag;
+        this.vy *= this.drag;
+        this.vy += this.gravity * deltaSeconds;
+
+        // Move particle
+        this.x += this.vx * deltaSeconds;
+        this.y += this.vy * deltaSeconds;
+
+        // Size decreases over time
+        this.size *= 0.995;
+
+        // Decay life
+        this.life -= this.decay * deltaSeconds;
+
+        // Return false when particle should be removed
+        return this.life > 0 && this.size > 0.5;
+    }
+
+    draw(ctx) {
+        ctx.save();
+
+        // Set opacity based on life
+        ctx.globalAlpha = Math.max(0, this.life);
+
+        // Draw particle with glow effect
+        const gradient = ctx.createRadialGradient(this.x, this.y, 0, this.x, this.y, this.size);
+        gradient.addColorStop(0, this.color);
+        gradient.addColorStop(1, 'transparent');
+
+        ctx.fillStyle = gradient;
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+    }
+}
+
+/**
  * Game states enum
  */
 const GameState = {
@@ -544,6 +610,7 @@ const GameState = {
     DIFFICULTY_SELECT: 'difficulty_select',
     PLAYING: 'playing',
     PAUSED: 'paused',
+    EXPLODING: 'exploding',
     GAME_OVER: 'game_over'
 };
 
@@ -560,6 +627,12 @@ class TypingAsteroids {
 
         // Difficulty system
         this.selectedDifficulty = 1; // 1-5, selected on difficulty screen
+
+        // Explosion state management
+        this.explosionStartTime = 0;
+        this.explosionDuration = 3000; // 3 seconds
+        this.explosionParticles = [];
+        this.screenFlash = 0; // Flash intensity (0-1)
 
         // FPS tracking
         this.fps = 0;
@@ -1073,6 +1146,8 @@ class TypingAsteroids {
         this.asteroids = [];
         this.projectiles = [];
         this.particles = [];
+        this.explosionParticles = [];
+        this.screenFlash = 0;
 
         // Reset game state
         this.score = 0;
@@ -1108,12 +1183,16 @@ class TypingAsteroids {
      * Handle game over when lives reach zero
      */
     handleGameOver() {
-        this.gameState = GameState.GAME_OVER;
+        this.gameState = GameState.EXPLODING;
+        this.explosionStartTime = performance.now();
         this.gameOver = true;
         console.log('Game Over! Final score:', this.score, 'Level reached:', this.currentLevel);
 
         // Stop background audio
         this.stopBackgroundAudio();
+
+        // Trigger dramatic explosion
+        this.createScreenExplosion();
 
         // Check if this is a high score and save it
         const accuracy = this.getAccuracy();
@@ -1293,6 +1372,61 @@ class TypingAsteroids {
             }
         } catch (error) {
             console.warn('Error playing explosion sound:', error);
+        }
+    }
+
+    /**
+     * Play dramatic explosion sound for game over
+     */
+    playDramaticExplosion() {
+        if (!this.audioEnabled || !this.audioContext) return;
+
+        try {
+            // Layer 1: Initial flash/bang (bright high frequency)
+            const flash = this.audioContext.createOscillator();
+            const flashGain = this.audioContext.createGain();
+            flash.connect(flashGain);
+            flashGain.connect(this.audioContext.destination);
+            flash.frequency.setValueAtTime(2000, this.audioContext.currentTime);
+            flash.frequency.exponentialRampToValueAtTime(100, this.audioContext.currentTime + 0.1);
+            flashGain.gain.setValueAtTime(0, this.audioContext.currentTime);
+            flashGain.gain.linearRampToValueAtTime(this.volume * 0.4, this.audioContext.currentTime + 0.005);
+            flashGain.gain.exponentialRampToValueAtTime(0.001, this.audioContext.currentTime + 0.2);
+            flash.type = 'square';
+            flash.start(this.audioContext.currentTime);
+            flash.stop(this.audioContext.currentTime + 0.2);
+
+            // Layer 2: Deep rumbling bass (main explosion)
+            const rumble = this.audioContext.createOscillator();
+            const rumbleGain = this.audioContext.createGain();
+            rumble.connect(rumbleGain);
+            rumbleGain.connect(this.audioContext.destination);
+            rumble.frequency.setValueAtTime(60, this.audioContext.currentTime);
+            rumble.frequency.exponentialRampToValueAtTime(20, this.audioContext.currentTime + 2.0);
+            rumbleGain.gain.setValueAtTime(0, this.audioContext.currentTime);
+            rumbleGain.gain.linearRampToValueAtTime(this.volume * 0.3, this.audioContext.currentTime + 0.1);
+            rumbleGain.gain.exponentialRampToValueAtTime(0.001, this.audioContext.currentTime + 2.5);
+            rumble.type = 'sawtooth';
+            rumble.start(this.audioContext.currentTime + 0.05);
+            rumble.stop(this.audioContext.currentTime + 2.5);
+
+            // Layer 3: Crackling debris (noise layer)
+            const noise = this.audioContext.createOscillator();
+            const noiseGain = this.audioContext.createGain();
+            noise.connect(noiseGain);
+            noiseGain.connect(this.audioContext.destination);
+            noise.frequency.setValueAtTime(800, this.audioContext.currentTime);
+            noise.frequency.exponentialRampToValueAtTime(100, this.audioContext.currentTime + 1.5);
+            noiseGain.gain.setValueAtTime(0, this.audioContext.currentTime);
+            noiseGain.gain.linearRampToValueAtTime(this.volume * 0.15, this.audioContext.currentTime + 0.3);
+            noiseGain.gain.exponentialRampToValueAtTime(0.001, this.audioContext.currentTime + 1.8);
+            noise.type = 'sawtooth';
+            noise.start(this.audioContext.currentTime + 0.2);
+            noise.stop(this.audioContext.currentTime + 1.8);
+
+            console.log('🔊 Playing dramatic explosion sound');
+        } catch (error) {
+            console.warn('Error playing dramatic explosion sound:', error);
         }
     }
 
@@ -2006,6 +2140,42 @@ class TypingAsteroids {
     }
 
     /**
+     * Create dramatic screen-filling explosion effect for game over
+     */
+    createScreenExplosion() {
+        const centerX = this.displayWidth / 2;
+        const centerY = this.displayHeight / 2;
+        const particleCount = 75; // Massive explosion
+
+        // Dramatic explosion color palette
+        const explosionColors = [
+            '#ffffff', '#ffffff', '#ffffff', // Bright white flash
+            '#ffff00', '#ffff00', // Bright yellow
+            '#ff9900', '#ff6600', '#ff3300', // Orange to red gradient
+            '#ff0000', '#cc0000', '#990000'  // Deep reds
+        ];
+
+        // Create waves of particles for layered effect
+        for (let wave = 0; wave < 3; wave++) {
+            setTimeout(() => {
+                for (let i = 0; i < particleCount / 3; i++) {
+                    const color = explosionColors[Math.floor(Math.random() * explosionColors.length)];
+                    const particle = new ExplosionParticle(centerX, centerY, color);
+                    this.explosionParticles.push(particle);
+                }
+            }, wave * 100); // Stagger waves by 100ms
+        }
+
+        // Screen flash effect
+        this.screenFlash = 1.0;
+
+        // Play dramatic explosion sound
+        this.playDramaticExplosion();
+
+        console.log(`🌟 Created dramatic screen explosion with ${particleCount} particles`);
+    }
+
+    /**
      * Update all particles
      */
     updateParticles(deltaTime) {
@@ -2013,6 +2183,17 @@ class TypingAsteroids {
         this.particles = this.particles.filter(particle => {
             return particle.update(deltaTime);
         });
+
+        // Update explosion particles
+        this.explosionParticles = this.explosionParticles.filter(particle => {
+            return particle.update(deltaTime);
+        });
+
+        // Update screen flash effect
+        if (this.screenFlash > 0) {
+            this.screenFlash -= deltaTime / 1000 * 3; // Fade over ~0.33 seconds
+            this.screenFlash = Math.max(0, this.screenFlash);
+        }
     }
 
     /**
@@ -2203,6 +2384,18 @@ class TypingAsteroids {
             this.updateInputFeedback(currentTime);
         }
 
+        // Update explosion state and transition to game over
+        if (this.gameState === GameState.EXPLODING) {
+            this.updateParticles(deltaTime); // Keep explosion particles updating
+
+            // Check if explosion duration has elapsed
+            const explosionElapsed = currentTime - this.explosionStartTime;
+            if (explosionElapsed >= this.explosionDuration) {
+                this.gameState = GameState.GAME_OVER;
+                console.log('Explosion complete - transitioning to game over screen');
+            }
+        }
+
         // Always clear and render (so we can see pause state)
         this.clear();
         this.render();
@@ -2270,6 +2463,9 @@ class TypingAsteroids {
             case GameState.PAUSED:
                 this.renderGameplay();
                 this.renderPauseOverlay();
+                break;
+            case GameState.EXPLODING:
+                this.renderExplosion();
                 break;
             case GameState.GAME_OVER:
                 this.renderGameplay();
@@ -2515,6 +2711,44 @@ class TypingAsteroids {
         );
 
         this.ctx.restore();
+    }
+
+    /**
+     * Render dramatic explosion screen
+     */
+    renderExplosion() {
+        // Clear to black
+        this.ctx.fillStyle = '#000000';
+        this.ctx.fillRect(0, 0, this.displayWidth, this.displayHeight);
+
+        // Screen flash effect
+        if (this.screenFlash > 0) {
+            this.ctx.save();
+            this.ctx.globalAlpha = this.screenFlash * 0.8; // Max 80% opacity
+            this.ctx.fillStyle = '#ffffff';
+            this.ctx.fillRect(0, 0, this.displayWidth, this.displayHeight);
+            this.ctx.restore();
+        }
+
+        // Draw explosion particles
+        this.explosionParticles.forEach(particle => {
+            particle.draw(this.ctx);
+        });
+
+        // Optional: Draw any remaining game objects for context
+        // (but they'll be obscured by the explosion)
+        this.asteroids.forEach(asteroid => {
+            asteroid.draw(this.ctx);
+        });
+
+        this.projectiles.forEach(projectile => {
+            projectile.draw(this.ctx);
+        });
+
+        // Draw ship being overwhelmed
+        if (this.ship) {
+            this.ship.draw(this.ctx);
+        }
     }
 
     /**
