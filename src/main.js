@@ -145,6 +145,7 @@ $('mywords-open').addEventListener('click', () => {
 // ---------- settings ----------
 function syncSettings() {
   const s = store.settings;
+  $('settings-who').textContent = `Word size and rock speed are saved for ${store.profile.name}. The rest is shared.`;
   for (const seg of document.querySelectorAll('[data-setting]')) {
     const key = seg.dataset.setting;
     for (const b of seg.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.v === s[key]));

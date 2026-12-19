@@ -19,7 +19,7 @@ A typing game for kids and grown-ups. Friendly rocks drift toward your planet wi
 
 - **Players**: up to four local profiles, each with its own word track and best scores.
 - **Words**: letters (home row first), short words, long words, or **My words**, a list you paste in (spelling words, for example).
-- **Settings**: look (Toy or Neon), word size 22 to 44 px, rock speed, screen shake, fewer flashes (on by default when your device asks for reduced motion) and effects volume.
+- **Settings**: look (Toy or Neon), word size 22 to 44 px, rock speed, screen shake, fewer flashes (on by default when your device asks for reduced motion) and effects volume. Word size and rock speed are kept for each player; the rest are shared.
 
 Everything is saved in your browser only. There are no accounts and nothing is sent anywhere.
 

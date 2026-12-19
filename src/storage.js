@@ -11,6 +11,8 @@ function freshProfile(id, name) {
   return {
     id,
     name,
+    speed: DEFAULT_SETTINGS.speed,
+    wordPx: DEFAULT_SETTINGS.wordPx,
     track: DEFAULT_TRACK,
     myWords: [],
     best: { play: { score: 0, wave: 0 }, endless: { score: 0, wave: 0 } },
@@ -41,9 +43,16 @@ function cleanSettings(raw, fallback) {
   return s;
 }
 
-function cleanProfile(raw) {
+// Rock speed and word size belong to the player; the rest of the settings are shared.
+const PER_PLAYER = ['speed', 'wordPx'];
+
+function cleanProfile(raw, shared) {
   if (!raw || !Number.isInteger(raw.id) || typeof raw.name !== 'string') return null;
   const p = freshProfile(raw.id, raw.name.slice(0, NAME_MAX) || 'Player');
+  // Records saved before these were per player carry them in the shared settings; seed from there.
+  const own = cleanSettings({ ...shared, ...raw }, { ...DEFAULT_SETTINGS });
+  p.speed = own.speed;
+  p.wordPx = own.wordPx;
   if (TRACK_IDS.includes(raw.track)) p.track = raw.track;
   if (Array.isArray(raw.myWords)) {
     p.myWords = raw.myWords
@@ -74,7 +83,7 @@ export class Store {
       return base;
     }
     if (!raw || typeof raw !== 'object') return base;
-    const profiles = (Array.isArray(raw.profiles) ? raw.profiles : []).map(cleanProfile).filter(Boolean).slice(0, MAX_PROFILES);
+    const profiles = (Array.isArray(raw.profiles) ? raw.profiles : []).map((p) => cleanProfile(p, raw.settings)).filter(Boolean).slice(0, MAX_PROFILES);
     if (!profiles.length) return { ...base, settings: cleanSettings(raw.settings, base.settings) };
     const current = profiles.some((p) => p.id === raw.current) ? raw.current : profiles[0].id;
     return { settings: cleanSettings(raw.settings, base.settings), profiles, current };
@@ -88,7 +97,11 @@ export class Store {
     }
   }
 
-  get settings() { return this.data.settings; }
+  /** Shared settings with the current player's rock speed and word size laid over them. */
+  get settings() {
+    const p = this.profile;
+    return { ...this.data.settings, speed: p.speed, wordPx: p.wordPx };
+  }
   get profiles() { return this.data.profiles; }
   get profile() { return this.data.profiles.find((p) => p.id === this.data.current); }
   get canAddProfile() { return this.data.profiles.length < MAX_PROFILES; }
@@ -137,7 +150,12 @@ export class Store {
   }
 
   updateSettings(patch) {
-    this.data.settings = cleanSettings({ ...this.data.settings, ...patch }, this.data.settings);
+    const merged = cleanSettings({ ...this.settings, ...patch }, this.settings);
+    for (const k of PER_PLAYER) {
+      this.profile[k] = merged[k];
+      delete merged[k];
+    }
+    this.data.settings = { ...this.data.settings, ...merged };
     this.save();
   }
 
