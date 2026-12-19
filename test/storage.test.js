@@ -22,14 +22,3 @@ test('each player keeps their own rock speed and word size', () => {
   assert.equal(new Store(false).settings.speed, 30, 'saved with the player');
 });
 
-test('older saves seed every player from the shared speed and size', () => {
-  fakeStorage({
-    settings: { look: 'toy', speed: 66, wordPx: 36, shake: 'big', fewerFlashes: false, volume: 0.5 },
-    profiles: [{ id: 1, name: 'A' }, { id: 2, name: 'B' }],
-    current: 2,
-  });
-  const s = new Store(false);
-  assert.equal(s.settings.speed, 66);
-  s.selectProfile(1);
-  assert.equal(s.settings.wordPx, 36);
-});

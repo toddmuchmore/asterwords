@@ -19,12 +19,14 @@ function freshProfile(id, name) {
   };
 }
 
+const { speed: _s, wordPx: _w, ...sharedDefaults } = DEFAULT_SETTINGS;
+
 function defaults(reducedMotion) {
   return {
     settings: {
-      ...DEFAULT_SETTINGS,
+      ...sharedDefaults,
       fewerFlashes: reducedMotion,
-      shake: reducedMotion ? 'off' : DEFAULT_SETTINGS.shake,
+      shake: reducedMotion ? 'off' : sharedDefaults.shake,
     },
     profiles: [freshProfile(1, 'Player 1')],
     current: 1,
@@ -35,8 +37,6 @@ function cleanSettings(raw, fallback) {
   const s = { ...fallback };
   if (!raw || typeof raw !== 'object') return s;
   if (raw.look === 'toy' || raw.look === 'neon') s.look = raw.look;
-  if (Number.isFinite(raw.wordPx)) s.wordPx = clamp(Math.round(raw.wordPx), WORD_PX.min, WORD_PX.max);
-  if (Number.isFinite(raw.speed)) s.speed = clamp(Math.round(raw.speed), SPEED_PX_S.min, SPEED_PX_S.max);
   if (['off', 'small', 'big'].includes(raw.shake)) s.shake = raw.shake;
   if (typeof raw.fewerFlashes === 'boolean') s.fewerFlashes = raw.fewerFlashes;
   if (Number.isFinite(raw.volume)) s.volume = clamp(raw.volume, 0, 1);
@@ -44,15 +44,11 @@ function cleanSettings(raw, fallback) {
 }
 
 // Rock speed and word size belong to the player; the rest of the settings are shared.
-const PER_PLAYER = ['speed', 'wordPx'];
-
-function cleanProfile(raw, shared) {
+function cleanProfile(raw) {
   if (!raw || !Number.isInteger(raw.id) || typeof raw.name !== 'string') return null;
   const p = freshProfile(raw.id, raw.name.slice(0, NAME_MAX) || 'Player');
-  // Records saved before these were per player carry them in the shared settings; seed from there.
-  const own = cleanSettings({ ...shared, ...raw }, { ...DEFAULT_SETTINGS });
-  p.speed = own.speed;
-  p.wordPx = own.wordPx;
+  if (Number.isFinite(raw.wordPx)) p.wordPx = clamp(Math.round(raw.wordPx), WORD_PX.min, WORD_PX.max);
+  if (Number.isFinite(raw.speed)) p.speed = clamp(Math.round(raw.speed), SPEED_PX_S.min, SPEED_PX_S.max);
   if (TRACK_IDS.includes(raw.track)) p.track = raw.track;
   if (Array.isArray(raw.myWords)) {
     p.myWords = raw.myWords
@@ -83,7 +79,7 @@ export class Store {
       return base;
     }
     if (!raw || typeof raw !== 'object') return base;
-    const profiles = (Array.isArray(raw.profiles) ? raw.profiles : []).map((p) => cleanProfile(p, raw.settings)).filter(Boolean).slice(0, MAX_PROFILES);
+    const profiles = (Array.isArray(raw.profiles) ? raw.profiles : []).map(cleanProfile).filter(Boolean).slice(0, MAX_PROFILES);
     if (!profiles.length) return { ...base, settings: cleanSettings(raw.settings, base.settings) };
     const current = profiles.some((p) => p.id === raw.current) ? raw.current : profiles[0].id;
     return { settings: cleanSettings(raw.settings, base.settings), profiles, current };
@@ -150,12 +146,12 @@ export class Store {
   }
 
   updateSettings(patch) {
-    const merged = cleanSettings({ ...this.settings, ...patch }, this.settings);
-    for (const k of PER_PLAYER) {
-      this.profile[k] = merged[k];
-      delete merged[k];
-    }
-    this.data.settings = { ...this.data.settings, ...merged };
+    const { speed, wordPx, ...shared } = patch;
+    const p = this.profile;
+    const own = cleanProfile({ ...p, speed: speed ?? p.speed, wordPx: wordPx ?? p.wordPx });
+    p.speed = own.speed;
+    p.wordPx = own.wordPx;
+    this.data.settings = cleanSettings({ ...this.data.settings, ...shared }, this.data.settings);
     this.save();
   }
 
