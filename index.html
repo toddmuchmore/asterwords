@@ -1,17 +1,130 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Typing Asteroids - Educational typing game for children">
-    <title>Typing Asteroids - Learn to Type!</title>
-    <link rel="stylesheet" href="styles.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Asterwords</title>
+  <meta name="description" content="A typing game: type the word on each rock to blast it before it reaches your planet.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-    <div id="game-container">
-        <canvas id="game-canvas"></canvas>
-    </div>
+  <div id="app">
+    <canvas id="stage" aria-label="Asterwords game: type the word on a rock to blast it"></canvas>
 
-    <script src="game.js"></script>
+    <main id="title" class="screen side">
+      <div class="panel">
+        <h1>Asterwords</h1>
+        <p class="tag">Type the word on a rock to blast it before it reaches your planet.</p>
+
+        <section aria-labelledby="who-h">
+          <h2 id="who-h">Who is playing?</h2>
+          <div id="profiles" class="row" role="group" aria-label="Players"></div>
+          <form id="name-form" class="row" hidden>
+            <label class="sr" for="name-input">Player name</label>
+            <input id="name-input" type="text" maxlength="12" autocomplete="off" spellcheck="false">
+            <button type="submit" class="small">Save</button>
+            <button type="button" class="small ghost" id="name-cancel">Cancel</button>
+          </form>
+          <div id="profile-tools" class="row">
+            <button type="button" class="small ghost" id="add-profile">Add player</button>
+            <button type="button" class="small ghost" id="rename-profile">Rename</button>
+            <button type="button" class="small ghost" id="remove-profile">Remove</button>
+          </div>
+        </section>
+
+        <section aria-labelledby="track-h">
+          <h2 id="track-h">Words</h2>
+          <div id="tracks" class="seg" role="group" aria-label="Word track"></div>
+        </section>
+
+        <div class="menu">
+          <button type="button" class="big primary" id="play">Play</button>
+          <button type="button" class="big" id="endless">Endless</button>
+          <button type="button" class="big" id="mywords-open">My words</button>
+          <button type="button" class="big" id="settings-open">Settings</button>
+        </div>
+        <p id="best" class="muted" aria-live="polite"></p>
+        <p class="muted">Escape pauses. Backspace lets go of a rock.</p>
+      </div>
+    </main>
+
+    <section id="settings" class="screen" hidden aria-labelledby="settings-h">
+      <div class="panel">
+        <h1 id="settings-h" class="h1s">Settings</h1>
+        <div class="field">
+          <span class="lbl" id="look-l">Look</span>
+          <div class="seg" role="group" aria-labelledby="look-l" data-setting="look">
+            <button type="button" data-v="toy">Toy</button>
+            <button type="button" data-v="neon">Neon</button>
+          </div>
+        </div>
+        <div class="field">
+          <label class="lbl" for="wordPx">Word size</label>
+          <input id="wordPx" type="range" min="22" max="44" step="1">
+          <output id="wordPx-o"></output>
+        </div>
+        <div class="field">
+          <label class="lbl" for="speed">Rock speed</label>
+          <input id="speed" type="range" min="20" max="90" step="2">
+          <output id="speed-o"></output>
+        </div>
+        <div class="field">
+          <span class="lbl" id="shake-l">Screen shake</span>
+          <div class="seg" role="group" aria-labelledby="shake-l" data-setting="shake">
+            <button type="button" data-v="off">Off</button>
+            <button type="button" data-v="small">Small</button>
+            <button type="button" data-v="big">Big</button>
+          </div>
+        </div>
+        <div class="field">
+          <label class="lbl" for="fewerFlashes">Fewer flashes</label>
+          <input id="fewerFlashes" type="checkbox">
+          <span class="muted">Fewer sparks, no screen tint. On by default if your device asks for reduced motion.</span>
+        </div>
+        <div class="field">
+          <label class="lbl" for="volume">Effects volume</label>
+          <input id="volume" type="range" min="0" max="100" step="5">
+          <output id="volume-o"></output>
+        </div>
+        <button type="button" class="big primary" id="settings-back">Back</button>
+      </div>
+    </section>
+
+    <section id="mywords" class="screen" hidden aria-labelledby="mywords-h">
+      <div class="panel wide">
+        <h1 id="mywords-h" class="h1s">My words</h1>
+        <p class="muted">Paste your own list, such as spelling words. Separate words with spaces, commas or new lines. Letters a to z only.</p>
+        <label class="sr" for="mywords-text">Your words</label>
+        <textarea id="mywords-text" rows="8" spellcheck="false" autocomplete="off"></textarea>
+        <p id="mywords-msg" class="muted" aria-live="polite"></p>
+        <div class="row">
+          <button type="button" class="big primary" id="mywords-save">Save and use</button>
+          <button type="button" class="big" id="mywords-back">Back</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="pause" class="screen" hidden aria-labelledby="pause-h">
+      <div class="panel narrow">
+        <h1 id="pause-h" class="h1s">Paused</h1>
+        <button type="button" class="big primary" id="resume">Keep playing</button>
+        <button type="button" class="big" id="quit">Back to title</button>
+      </div>
+    </section>
+
+    <section id="over" class="screen" hidden aria-labelledby="over-h">
+      <div class="panel narrow">
+        <h1 id="over-h" class="h1s">Shield down</h1>
+        <p id="over-score" class="big-number"></p>
+        <p id="over-best" class="muted" aria-live="polite"></p>
+        <button type="button" class="big primary" id="again">Play again</button>
+        <button type="button" class="big" id="over-quit">Back to title</button>
+      </div>
+    </section>
+
+    <noscript><p class="panel">Asterwords needs JavaScript.</p></noscript>
+  </div>
+  <script type="module" src="src/main.js"></script>
 </body>
 </html>

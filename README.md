@@ -1,162 +1,47 @@
-# 🚀 Asterwords
+# Asterwords
 
-**An educational typing game where you destroy asteroids by typing letters and words!**
+A typing game for kids and grown-ups. Friendly rocks drift toward your planet with a word on each one. Type the word to blast the rock before it reaches the shield.
 
-Perfect for children learning to type, Asterwords combines space-themed action with progressive typing challenges. Choose your difficulty rank from Cadet to Admiral and watch your typing skills improve as you defend Earth from incoming asteroids.
+**Play it:** https://asterwords.toddmuchmore.org
 
-## 🎮 [Play Now!](https://asterwords.toddmuchmore.org)
+## How to play
 
-## ✨ Features
+- Type the first letter of any word to lock on to that rock. No two rocks on screen start with the same letter.
+- Every right key fires at once and chips the rock. The last letter bursts it.
+- A wrong key makes a soft bonk and costs one combo step. The letters you already typed stay. Backspace lets go of a rock.
+- Combo goes from x1 to x4 after 8, 20 and 36 right keys in a row.
+- A wave is 12 rocks. Clear it for 1 to 3 stars (85% and 95% accuracy). Each wave is 12% faster.
+- The planet's shield has 4 segments. In Play, losing them all replays the wave. In Endless, it ends the run.
+- Each wave has one freeze crystal. Type its word to slow every rock to 30% for 5 seconds.
+- Escape pauses, and so does leaving the window.
 
-### 🎯 **5 Space-Themed Difficulty Levels**
-- **🚀 Cadet** - Single letters (A, B, C...)
-- **✈️ Pilot** - 2-3 letter words (CAT, DOG, RUN...)
-- **🛸 Commander** - 4-5 letter words (JUMP, PLAY, BOOK...)
-- **🚁 Captain** - 6-8 letter words (COMPUTER, AMAZING...)
-- **🛰️ Admiral** - 9+ letter words (EDUCATION, INCREDIBLE...)
+## Menus
 
-### 📈 **Progressive Challenge System**
-- **Text Complexity**: Fixed based on your selected rank
-- **Speed Progression**: Asteroids move faster as you advance levels
-- **Spawn Rate**: More asteroids appear more frequently
-- **Bonus Asteroids**: Extra challenges at higher levels
+- **Players**: up to four local profiles, each with its own word track and best scores.
+- **Words**: letters (home row first), short words, long words, or **My words**, a list you paste in (spelling words, for example).
+- **Settings**: look (Toy or Neon), word size 22 to 44 px, rock speed, screen shake, fewer flashes (on by default when your device asks for reduced motion) and effects volume.
 
-### 🎵 **Immersive Audio Experience**
-- Laser firing sound effects
-- Asteroid destruction audio
-- Ambient space background music
-- Toggle controls (Ctrl+M for effects, Ctrl+B for background)
+Everything is saved in your browser only. There are no accounts and nothing is sent anywhere.
 
-### 🏆 **Progress Tracking**
-- High score persistence (localStorage)
-- Typing accuracy tracking
-- Level progression system
-- Real-time performance feedback
+## Run it locally
 
-### 📱 **Universal Compatibility**
-- Works on desktop, tablet, and mobile
-- Responsive design adapts to all screen sizes
-- No installation required - runs in any modern browser
-- Keyboard and touch support
+There is no build step and no dependencies. Because the game uses JavaScript modules, serve the folder instead of opening `index.html` directly:
 
-## 🎮 How to Play
-
-1. **Start the Game**: Press SPACEBAR or click to begin
-2. **Choose Difficulty**: Select your space rank (1-5 keys)
-3. **Type to Destroy**: Type the letters/words shown on asteroids
-4. **Defend Earth**: Prevent asteroids from reaching the center
-5. **Level Up**: Higher levels = faster, more challenging gameplay
-
-### 🎯 **Controls**
-- **Type**: Any letter key to match asteroid text
-- **Pause**: ESC key to pause/resume
-- **Audio**: Ctrl+M (effects), Ctrl+B (background music)
-- **Debug**: F12 key (for developers)
-
-## 🚀 Quick Start
-
-### Play Locally
 ```bash
-# Clone the repository
-git clone https://github.com/your-username/asterwords.git
-cd asterwords
-
-# Open in browser (no build required!)
-open index.html
-
-# Or serve locally
 python3 -m http.server 8000
-# Then visit http://localhost:8000
+# open http://localhost:8000
 ```
 
-### Deploy to Cloudflare Pages
-1. Push this repository to GitHub
-2. Connect to Cloudflare Pages
-3. Leave build settings empty (static site)
-4. Deploy! ✨
+Run the rules tests (Node 20 or newer):
 
-## 🛠️ Technical Details
-
-### **Technologies Used**
-- **HTML5 Canvas** - 60 FPS game rendering
-- **Web Audio API** - Synthesized sound effects
-- **localStorage** - High score persistence
-- **Vanilla JavaScript** - No dependencies or frameworks
-- **CSS3** - Responsive design and styling
-
-### **Browser Support**
-- Chrome 80+
-- Firefox 75+
-- Safari 13+
-- Edge 80+
-
-### **Performance**
-- **File Size**: ~90KB total (ultra-lightweight)
-- **Memory Usage**: <100MB
-- **Load Time**: <3 seconds
-- **Frame Rate**: Consistent 60 FPS
-
-## 🎓 Educational Benefits
-
-### **Typing Skills**
-- Progressive difficulty from letters to complex words
-- Accuracy over speed emphasis
-- Real-time feedback and correction
-- Natural learning curve
-
-### **Cognitive Development**
-- Pattern recognition
-- Hand-eye coordination
-- Reaction time improvement
-- Focus and concentration
-
-### **Classroom Ready**
-- No account creation required
-- Works on school computers
-- Volume controls for classroom environments
-- Progress tracking for educators
-
-## 🔧 Development
-
-### **File Structure**
-```
-asteroids/
-├── index.html      # Entry point (1KB)
-├── styles.css      # Responsive styling (4KB)
-├── game.js         # Core game logic (85KB)
-├── CLAUDE.md       # Development documentation
-└── README.md       # This file
+```bash
+node --test test/
 ```
 
-### **Core Architecture**
-- **Object-oriented design** with Ship, Asteroid, Projectile classes
-- **Game state management** (Start → Difficulty → Playing → Game Over)
-- **Event-driven input system** with real-time feedback
-- **Progressive difficulty engine** with configurable parameters
-- **Particle system** for visual effects
+## How it is made
 
-### **Debug Features** (F12)
-- FPS counter and performance metrics
-- Object counts and spawn rates
-- Input buffer and targeting visualization
-- Collision bounds display
+Plain JavaScript modules and Canvas 2D. All art is drawn in code and all sounds are made with the Web Audio API. The only bundled asset is the Fredoka font.
 
-## 📄 License
+## Credits
 
-This project is open source and available under the [MIT License](LICENSE).
-
-## 🙏 Credits
-
-**Developed with Claude Code** - An AI-powered development assistant
-
-**Game Design**: Educational typing game inspired by classic arcade shooters
-**Audio**: Web Audio API synthesized effects
-**Graphics**: HTML5 Canvas-based rendering
-
----
-
-### 🌟 **Ready to defend Earth with your typing skills?**
-
-**[🎮 Play Asterwords Now!](https://your-game-url.pages.dev)**
-
-*Deploy to Cloudflare Pages and update the URLs above*
+The Fredoka font is by the Fredoka Project Authors and is used under the SIL Open Font License 1.1. See [`fonts/OFL.txt`](fonts/OFL.txt).
