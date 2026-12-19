@@ -44,6 +44,10 @@
           <button type="button" class="big" id="mywords-open">My words</button>
           <button type="button" class="big" id="settings-open">Settings</button>
         </div>
+        <section aria-labelledby="table-h">
+          <h2 id="table-h">Endless high scores</h2>
+          <ol id="table-title" class="scores"></ol>
+        </section>
         <p id="best" class="muted" aria-live="polite"></p>
         <p class="muted">Escape pauses. Backspace lets go of a rock.</p>
       </div>
@@ -118,6 +122,7 @@
         <h1 id="over-h" class="h1s">Shield down</h1>
         <p id="over-score" class="big-number"></p>
         <p id="over-best" class="muted" aria-live="polite"></p>
+        <ol id="table-over" class="scores" aria-label="Endless high scores"></ol>
         <button type="button" class="big primary" id="again">Play again</button>
         <button type="button" class="big" id="over-quit">Back to title</button>
       </div>

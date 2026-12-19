@@ -27,5 +27,5 @@ export const DEFAULT_SETTINGS = {
   volume: 0.7,
 };
 
-// The youngest-player answer was "8 and up", so new profiles start on words, not single letters.
+// New profiles start on short words; Letters is for players still learning the keys.
 export const DEFAULT_TRACK = 'short';

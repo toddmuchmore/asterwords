@@ -125,7 +125,7 @@ export class Renderer {
     for (const r of rocks) this.drawRock(r, settings.look, game && game.target === r, fx.clock);
     this.drawShots(fx, settings.look);
     this.drawParts(fx, settings.look);
-    if (game) for (const r of game.rocks) if (r.state === 'live' && onStage(r)) this.drawLabel(r, settings, game.target, game.target === r);
+    if (game) for (const r of game.rocks) if (r.state === 'live' && (onStage(r) || game.target === r)) this.drawLabel(r, settings, game.target, game.target === r);
     ctx.restore();
     if (game) this.drawHud(game, fx, settings);
   }

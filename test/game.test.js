@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Game, tierOf, starsFor, placeRock, onStage } from '../src/game.js';
+import { Game, tierOf, starsFor, onStage } from '../src/game.js';
 import { makeProvider, parseMyWords, letterPool } from '../src/words.js';
-import { COMBO_AT, WAVE_SIZE, SHIELD_SEGMENTS, WAVE_SPEEDUP } from '../src/config.js';
+import { COMBO_AT, WAVE_SIZE, SHIELD_SEGMENTS } from '../src/config.js';
 
 function seeded(seed) {
   let a = seed;
@@ -31,7 +31,7 @@ function typeWord(g, rock) {
   for (const ch of rock.word) { g.press(ch); g.update(0.1); }
 }
 
-test('combo steps start at 0, 8, 20 and 36 right keys in a row (captain: x1-x4)', () => {
+test('combo steps start at 0, 8, 20 and 36 right keys in a row', () => {
   assert.deepEqual(COMBO_AT, [0, 8, 20, 36]);
   assert.equal(tierOf(0), 1);
   assert.equal(tierOf(7), 1);
@@ -41,14 +41,14 @@ test('combo steps start at 0, 8, 20 and 36 right keys in a row (captain: x1-x4)'
   assert.equal(tierOf(36), 4);
 });
 
-test('stars: 95% is three, 85% is two, below is one (captain)', () => {
+test('stars: 95% is three, 85% is two, below is one', () => {
   assert.equal(starsFor(0.95), 3);
   assert.equal(starsFor(0.949), 2);
   assert.equal(starsFor(0.85), 2);
   assert.equal(starsFor(0.84), 1);
 });
 
-test('rocks on screen never share a first letter (captain)', () => {
+test('rocks on screen never share a first letter', () => {
   for (const track of ['letters', 'short', 'long']) {
     const g = newGame({ track, seed: 11 });
     for (let i = 0; i < 60 * 40; i++) {
@@ -61,11 +61,10 @@ test('rocks on screen never share a first letter (captain)', () => {
   }
 });
 
-test('first letter locks the nearest matching rock and right keys fire at once', () => {
+test('the first letter locks the rock that starts with it and the right key fires at once', () => {
   const g = newGame();
   run(g, () => g.liveRocks.some(onStage));
   const rock = g.liveRocks.find(onStage);
-  placeRock(rock);
   g.drain();
   g.press(rock.word[0]);
   assert.equal(g.target, rock);
@@ -90,7 +89,7 @@ test('last letter bursts the rock, scores it and freezes the frame', () => {
   assert.ok(g.hitstop > 0.06 && g.hitstop <= 0.08);
 });
 
-test('a wrong key drops combo one step, keeps typed letters and wobbles the rock (captain)', () => {
+test('a wrong key drops combo one step, keeps typed letters and wobbles the rock', () => {
   const g = newGame({ track: 'long' });
   run(g, () => g.liveRocks.some(onStage));
   const rock = g.liveRocks.find(onStage);
@@ -141,11 +140,11 @@ test('a clean wave clears with three stars and 100% accuracy, then the next wave
   g.skipPanel();
   g.update(0.01);
   assert.equal(g.wave, 2);
-  assert.ok(Math.abs(g.speedMul - WAVE_SPEEDUP) < 1e-9);
+  assert.ok(Math.abs(g.speedMul - 1.12) < 1e-9, 'each wave is 12% faster');
   assert.equal(g.spawned, 0);
 });
 
-test('losing all four shield segments replays the same wave in Play (captain)', () => {
+test('losing all four shield segments replays the same wave in Play', () => {
   const g = newGame();
   g.wave = 3;
   g.speedMul = 1.25;
@@ -159,7 +158,7 @@ test('losing all four shield segments replays the same wave in Play (captain)', 
   assert.equal(g.spawned, 0);
 });
 
-test('losing the shield in Endless ends the run with its score and wave (captain)', () => {
+test('losing the shield in Endless ends the run with its score and wave', () => {
   const g = newGame({ mode: 'endless' });
   g.score = 340;
   g.drain();
@@ -168,24 +167,35 @@ test('losing the shield in Endless ends the run with its score and wave (captain
   assert.deepEqual([over.score, over.wave], [340, 1]);
 });
 
-test('the freeze crystal slows rocks to 30% for 5 seconds, once per wave (captain)', () => {
+test('the freeze crystal slows rocks to 30% for 5 seconds', () => {
   const g = newGame();
-  run(g, () => g.liveRocks.some((r) => r.crystal && onStage(r)));
-  assert.equal(g.rocks.filter((r) => r.crystal).length, 1);
-  const crystal = g.rocks.find((r) => r.crystal);
+  run(g, () => g.liveRocks.some((r) => r.crystal && onStage(r)) && g.liveRocks.some((r) => !r.crystal && onStage(r)));
+  const crystal = g.liveRocks.find((r) => r.crystal);
+  const probe = g.liveRocks.find((r) => !r.crystal);
+  const step = () => { const d0 = probe.d; g.update(0.1); return d0 - probe.d; };
+  const normal = step();
   g.drain();
   for (const ch of crystal.word) g.press(ch);
   assert.equal(g.freezeT, 5);
   settle(g);
-  const other = g.liveRocks[0];
-  assert.ok(other, 'a second rock is on the way');
-  {
-    const d0 = other.d;
-    g.update(1);
-    const moved = d0 - other.d;
-    const full = 52 * Math.max(0.7, Math.min(1.2, 1.25 - 0.06 * other.word.length));
-    assert.ok(Math.abs(moved - full * 0.3) < 0.5, `${moved} vs ${full * 0.3}`);
-  }
+  const frozen = step();
+  assert.ok(Math.abs(frozen / normal - 0.3) < 0.01, `${frozen} vs ${normal}`);
+  run(g, () => g.freezeT === 0);
+  const after = step();
+  assert.ok(Math.abs(after / normal - 1) < 0.01);
+});
+
+test('exactly one freeze crystal comes in each wave', () => {
+  const g = newGame({ seed: 21 });
+  const seen = new Set();
+  run(g, () => {
+    for (const r of g.rocks) if (r.crystal) seen.add(r.id);
+    const t = g.liveRocks.find((r) => r.typed === 0 && onStage(r));
+    if (t && !g.target) typeWord(g, t);
+    return g.phase === 'clear';
+  });
+  assert.equal(g.wordsDone, WAVE_SIZE);
+  assert.equal(seen.size, 1);
 });
 
 test('My words: pasted text is cleaned to lowercase letters, deduped and limited', () => {

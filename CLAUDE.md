@@ -33,4 +33,4 @@ There is no browser test suite. After a change, play it in a browser: lock on, t
 - No `console` calls and no debug keys.
 - Avoid `shadowBlur` in per-frame drawing; it is slow without a GPU. Glows are layered strokes (`glowStroke`).
 - Meaning is never color alone: the locked rock has an outline and the next letter is underlined.
-- Tests state a rule from the spec in their name. Do not add a test without one.
+- Tests name a rule from the README "How to play" list. Do not add a test without one.

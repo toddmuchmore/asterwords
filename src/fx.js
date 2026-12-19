@@ -31,6 +31,10 @@ export class Fx {
     const shakeAmt = { off: 0, small: 1, big: 2.4 }[settings.shake];
     for (const e of events) {
       switch (e.t) {
+        case 'lock':
+          // The rocket turns to aim at once, so the first laser starts at its nose.
+          this.shipA = Math.atan2(e.rock.y - CENTER.y, e.rock.x - CENTER.x);
+          break;
         case 'shot': {
           this.hintT = Math.min(this.hintT, 0.6);
           const tip = 62;

@@ -73,6 +73,10 @@ p { margin: 0; }
 .tag { color: #e9d5ff; font-size: 16px; }
 .muted { color: var(--muted); font-size: 14px; }
 .big-number { font-size: 48px; font-weight: 700; color: var(--gold); }
+.scores { margin: 0; padding-left: 22px; text-align: left; font-size: 15px; color: #e9d5ff; }
+.scores li { padding: 1px 0; }
+.scores li.me { color: var(--gold); font-weight: 600; }
+.scores:empty::after { content: "No scores yet"; color: var(--muted); margin-left: -22px; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 button, input, textarea { font: inherit; }

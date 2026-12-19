@@ -74,9 +74,23 @@ function renderTitle() {
   const best = store.profile.best;
   const parts = [];
   if (best.play.score) parts.push(`Play best: ${best.play.score.toLocaleString('en-US')} points, wave ${best.play.wave}`);
-  if (best.endless.score) parts.push(`Endless best: ${best.endless.score.toLocaleString('en-US')} points, wave ${best.endless.wave}`);
   $('best').textContent = parts.join('  ·  ');
+  renderScores($('table-title'));
   dirty = true;
+}
+
+// Every player's best Endless run, highest first.
+function renderScores(list) {
+  list.replaceChildren();
+  const rows = store.profiles
+    .filter((p) => p.best.endless.score > 0)
+    .sort((a, b) => b.best.endless.score - a.best.endless.score);
+  for (const p of rows) {
+    const li = document.createElement('li');
+    li.textContent = `${p.name}: ${p.best.endless.score.toLocaleString('en-US')} points, wave ${p.best.endless.wave}`;
+    if (p.id === store.profile.id) li.className = 'me';
+    list.append(li);
+  }
 }
 
 function disarmRemove() {
@@ -218,6 +232,7 @@ function showOver(e) {
   $('over-score').textContent = `${e.score.toLocaleString('en-US')} points`;
   const best = store.profile.best.endless;
   $('over-best').textContent = beat ? `New best for ${store.profile.name}! You reached wave ${e.wave}.` : `Best for ${store.profile.name}: ${best.score.toLocaleString('en-US')} points. You reached wave ${e.wave}.`;
+  renderScores($('table-over'));
   show('over');
 }
 

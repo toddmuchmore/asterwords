@@ -139,10 +139,10 @@ export class Game {
   press(key) {
     if (this.phase !== 'play') return;
     if (!this.target) {
-      const cands = this.liveRocks.filter((r) => onStage(r) && r.word[0] === key);
-      if (!cands.length) { this.wrongKey(null, key); return; }
-      cands.sort((a, b) => a.d - b.d);
-      this.target = cands[0];
+      // First letters are unique among live rocks, so at most one rock matches.
+      const hit = this.liveRocks.find((r) => onStage(r) && r.word[0] === key);
+      if (!hit) { this.wrongKey(null, key); return; }
+      this.target = hit;
       this.emit({ t: 'lock', rock: this.target });
       this.rightKey(this.target);
       return;
